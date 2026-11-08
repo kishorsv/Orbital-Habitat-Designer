@@ -1,0 +1,288 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap');
+
+:root {
+  --bg-deep: #050914;
+  --bg-midnight: #09162B;
+  --bg-card: rgba(9, 22, 43, 0.75);
+  --bg-panel: rgba(13, 29, 56, 0.65);
+  --border-glow: rgba(40, 123, 255, 0.28);
+  --border-cyan: rgba(32, 221, 245, 0.4);
+  --electric-blue: #287BFF;
+  --cyan: #20DDF5;
+  --purple: #8055FF;
+  --text-primary: #F5F8FF;
+  --text-muted: #8493A8;
+  --warning-orange: #FFAA42;
+  --critical-red: #FF465F;
+  --success-green: #35D69A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Typography */
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.font-heading {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* Glassmorphism & Cinematic Panels */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.55);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-panel:hover {
+  border-color: rgba(32, 221, 245, 0.45);
+}
+
+.glass-panel-cyan {
+  background: rgba(9, 24, 48, 0.85);
+  border: 1px solid var(--border-cyan);
+  box-shadow: 0 0 24px rgba(32, 221, 245, 0.16);
+}
+
+.glowing-cyan {
+  text-shadow: 0 0 14px rgba(32, 221, 245, 0.7);
+}
+
+.glowing-blue {
+  text-shadow: 0 0 16px rgba(40, 123, 255, 0.75);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(5, 9, 20, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(40, 123, 255, 0.4);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(32, 221, 245, 0.7);
+}
+
+/* Buttons */
+.btn-aerospace {
+  background: linear-gradient(135deg, rgba(40, 123, 255, 0.3) 0%, rgba(32, 221, 245, 0.2) 100%);
+  border: 1px solid var(--cyan);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+
+.btn-aerospace:hover {
+  background: linear-gradient(135deg, rgba(40, 123, 255, 0.55) 0%, rgba(32, 221, 245, 0.4) 100%);
+  box-shadow: 0 0 20px rgba(32, 221, 245, 0.45);
+  transform: translateY(-1px);
+}
+
+.btn-aerospace:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: rgba(13, 29, 56, 0.85);
+  border: 1px solid rgba(132, 147, 168, 0.35);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 13px;
+}
+
+.btn-secondary:hover {
+  border-color: var(--cyan);
+  background: rgba(18, 40, 77, 0.95);
+  color: #fff;
+}
+
+/* Badges */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-online {
+  background: rgba(53, 214, 154, 0.15);
+  border: 1px solid var(--success-green);
+  color: var(--success-green);
+}
+
+.badge-critical {
+  background: rgba(255, 70, 95, 0.15);
+  border: 1px solid var(--critical-red);
+  color: var(--critical-red);
+}
+
+.badge-warning {
+  background: rgba(255, 170, 66, 0.15);
+  border: 1px solid var(--warning-orange);
+  color: var(--warning-orange);
+}
+
+/* Image Card Hover and Zoom */
+.gallery-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--border-glow);
+  background: var(--bg-card);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  cursor: pointer;
+}
+
+.gallery-card:hover {
+  transform: translateY(-5px) scale(1.02);
+  border-color: #20DDF5;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(32, 221, 245, 0.25);
+}
+
+.gallery-card img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+  display: block;
+}
+
+.gallery-card:hover img {
+  transform: scale(1.06);
+}
+
+.filter-pill:hover {
+  border-color: #20DDF5 !important;
+  color: #20DDF5 !important;
+  background: rgba(32, 221, 245, 0.12) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card, .gallery-card img, .btn-aerospace, .btn-secondary {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.gallery-card .card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5,9,20,0.1) 0%, rgba(5,9,20,0.7) 60%, rgba(5,9,20,0.95) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px;
+  pointer-events: none;
+}
+
+/* 2D Canvas styles */
+.canvas-grid-pattern {
+  background-size: 20px 20px;
+  background-image: 
+    linear-gradient(to right, rgba(40, 123, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(40, 123, 255, 0.08) 1px, transparent 1px);
+}
+
+.canvas-zone-box {
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.canvas-zone-box:active {
+  cursor: grabbing;
+}
+
+.canvas-zone-box.selected {
+  outline: 2px solid #20DDF5;
+  box-shadow: 0 0 16px rgba(32, 221, 245, 0.5);
+  z-index: 20;
+}
+
+/* Circular Score Gauge Animation */
+.score-circle-svg {
+  transform: rotate(-90deg);
+}
+
+.score-circle-bar {
+  transition: stroke-dashoffset 1s ease-out;
+}
+
+/* Parallax Star Particles Canvas */
+#particles-bg-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.85;
+}
+
+/* Lightbox Modal */
+.image-lightbox-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(5, 9, 20, 0.92);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* Responsive utilities */
+@media (max-width: 1024px) {
+  .desktop-only {
+    display: none !important;
+  }
+}

@@ -1,0 +1,124 @@
+import { Habitat3DViewer } from '../scene/habitat3d';
+import { appState } from '../state';
+
+export function renderSimulator3DView(container: HTMLElement) {
+  const state = appState.getState();
+  const { mission, zones, selectedZoneId } = state;
+
+  container.innerHTML = `
+    <div style="position: relative; width: 100%; height: calc(100vh - 120px); min-height: 600px; display: flex; flex-direction: column; overflow: hidden;">
+      <!-- Top HUD Floating Dock -->
+      <div 
+        class="glass-panel" 
+        style="
+          position: absolute; 
+          top: 14px; 
+          left: 50%; 
+          transform: translateX(-50%); 
+          z-index: 20; 
+          padding: 8px 16px; 
+          display: flex; 
+          align-items: center; 
+          gap: 12px; 
+          border-radius: 30px;
+          box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+        "
+      >
+        <span style="font-size: 11px; font-weight: 700; color: #20DDF5; text-transform: uppercase; font-family: monospace;">
+          3D SIMULATOR VIEW:
+        </span>
+
+        <!-- Camera Presets -->
+        <div style="display: flex; gap: 6px;">
+          <button id="cam-preset-orbital" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Orbital View</button>
+          <button id="cam-preset-top" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Top Deck</button>
+          <button id="cam-preset-interior" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Interior Walk</button>
+          <button id="cam-preset-side" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Side Profile</button>
+        </div>
+
+        <div style="width: 1px; height: 16px; background: rgba(132,147,168,0.3);"></div>
+
+        <!-- Cutaway Toggle -->
+        <button id="sim-btn-cutaway" class="btn-aerospace" style="padding: 4px 12px; font-size: 11px;">
+          Cutaway Hull: ON
+        </button>
+
+        <button id="sim-btn-back-2d" class="btn-secondary" style="padding: 4px 12px; font-size: 11px;">
+          ← Return to 2D Editor
+        </button>
+      </div>
+
+      <!-- 3D WebGL Canvas Container -->
+      <div id="threejs-canvas-host" style="width: 100%; height: 100%; position: absolute; top: 0; left: 0;"></div>
+
+      <!-- Bottom Floating Inspector Card -->
+      <div 
+        class="glass-panel" 
+        style="
+          position: absolute; 
+          bottom: 20px; 
+          left: 50%; 
+          transform: translateX(-50%); 
+          z-index: 20; 
+          padding: 10px 18px; 
+          display: flex; 
+          align-items: center; 
+          gap: 20px; 
+          max-width: min(800px, 92vw);
+        "
+      >
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success-green);"></span>
+          <span style="font-size: 11px; font-weight: 600; color: #F5F8FF;">LIVE DECK SYNCHRONIZATION: ACTIVE</span>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">
+          ${zones.length} Compartments | Pressure Hull: ${mission.length}m × ${mission.width}m
+        </div>
+
+        <div id="sim-selected-label" style="font-size: 11px; color: #20DDF5; font-weight: 600;">
+          ${selectedZoneId ? `Selected: ${zones.find((z) => z.id === selectedZoneId)?.name}` : 'Click any room module to inspect'}
+        </div>
+      </div>
+    </div>
+  `;
+
+  const canvasHost = container.querySelector('#threejs-canvas-host') as HTMLElement;
+  let cutaway = true;
+
+  const viewer = new Habitat3DViewer(canvasHost, mission, zones, (zoneId) => {
+    appState.selectZone(zoneId);
+    const labelEl = container.querySelector('#sim-selected-label');
+    if (labelEl) {
+      const z = zones.find((item) => item.id === zoneId);
+      labelEl.textContent = z ? `Selected: ${z.name}` : '';
+    }
+  });
+
+  if (selectedZoneId) {
+    viewer.selectZone(selectedZoneId);
+  }
+
+  // Camera preset buttons
+  container.querySelector('#cam-preset-orbital')?.addEventListener('click', () => viewer.setCameraPreset('orbital'));
+  container.querySelector('#cam-preset-top')?.addEventListener('click', () => viewer.setCameraPreset('top'));
+  container.querySelector('#cam-preset-interior')?.addEventListener('click', () => viewer.setCameraPreset('interior'));
+  container.querySelector('#cam-preset-side')?.addEventListener('click', () => viewer.setCameraPreset('side'));
+
+  // Cutaway button
+  const cutawayBtn = container.querySelector('#sim-btn-cutaway') as HTMLElement;
+  cutawayBtn?.addEventListener('click', () => {
+    cutaway = !cutaway;
+    viewer.setCutaway(cutaway);
+    cutawayBtn.textContent = `Cutaway Hull: ${cutaway ? 'ON' : 'OFF'}`;
+  });
+
+  // Back to 2D
+  container.querySelector('#sim-btn-back-2d')?.addEventListener('click', () => {
+    viewer.dispose();
+    appState.setTab('editor2d');
+  });
+
+  // Store cleanup
+  (container as any)._cleanup3D = () => viewer.dispose();
+}
