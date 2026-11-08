@@ -305,21 +305,21 @@ export function renderDashboardView(container: HTMLElement) {
         </div>
       </div>
 
-      <!-- Cloud SQL Project Catalog & Mission History -->
+      <!-- Cloud SQL & Supabase Project Catalog & Mission History -->
       <div class="glass-panel" style="padding: 18px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <div>
             <div style="font-size: 14px; font-weight: 700; color: #F5F8FF; text-transform: uppercase; display: flex; align-items: center; gap: 8px;">
               <span>💾</span>
-              <span>CLOUD SQL PERSISTED HABITATS (${state.savedDesigns.length} DESIGNS AVAILABLE)</span>
+              <span>DATABASE PERSISTED HABITATS (${state.savedDesigns.length} DESIGNS AVAILABLE)</span>
               <span class="badge-status badge-online" style="font-size: 9px;">DATABASE ONLINE</span>
             </div>
             <div style="font-size: 11px; color: var(--text-muted);">
-              Relational PostgreSQL tables storing multi-deck configurations, zone coordinates, and safety scoring records
+              Relational PostgreSQL & Supabase tables storing multi-deck configurations, zone coordinates, and safety scoring records
             </div>
           </div>
           <button id="dash-btn-save-current" class="btn-aerospace" style="padding: 5px 14px; font-size: 11px;">
-            + Save Active Design to Cloud SQL
+            + Save Active Design to Database
           </button>
         </div>
 

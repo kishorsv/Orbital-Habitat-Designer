@@ -1,4 +1,5 @@
 import { auth, googleAuthProvider, signInWithPopup, signOut } from '../lib/firebase';
+import { supabaseService } from '../services/supabaseService';
 import { appState, AppViewTab } from '../state';
 import { showToast } from '../utils/toast';
 
@@ -30,10 +31,13 @@ export function renderNavbar(container: HTMLElement) {
       ? 'var(--success-green)'
       : 'var(--critical-red)';
 
+  const isSupa = supabaseService.isConfigured();
   const syncText = state.isSaving
     ? 'SAVING...'
     : state.syncStatus === 'synced'
-      ? 'CLOUD SQL SYNCED'
+      ? isSupa
+        ? 'SUPABASE & POSTGRES ONLINE'
+        : 'CLOUD SQL POSTGRES ONLINE'
       : 'OFFLINE CACHE';
 
   const userInitials = state.authUser?.displayName

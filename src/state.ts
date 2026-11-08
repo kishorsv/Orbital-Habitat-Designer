@@ -2,6 +2,7 @@ import { INITIAL_MISSION, INITIAL_ZONES, MISSION_PRESETS } from './constants';
 import { auth, onAuthStateChanged, User } from './lib/firebase';
 import { apiClient, realtimeSync } from './services/apiClient';
 import { calculateLayoutScore } from './services/scoringEngine';
+import { supabaseService } from './services/supabaseService';
 import { validateHabitat } from './services/validationEngine';
 import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from './types';
 
@@ -153,7 +154,29 @@ class StateManager {
       // 2. Initial fetch of Cloud SQL habitats & stats
       await this.refreshDatabaseState();
 
-      // 3. Subscribe to Realtime WebSocket events
+      // 3. Listen for Supabase Auth changes & Realtime
+      if (supabaseService.isConfigured()) {
+        supabaseService.onAuthStateChange(async (supaUser) => {
+          if (supaUser) {
+            this.state.authUser = {
+              uid: supaUser.id,
+              email: supaUser.email,
+              displayName: supaUser.user_metadata?.display_name || supaUser.email?.split('@')[0] || 'Flight Commander',
+              photoURL: null,
+            };
+            this.state.user.name = this.state.authUser.displayName || 'Flight Commander';
+            await this.refreshDatabaseState();
+            this.notify();
+          }
+        });
+
+        supabaseService.subscribeToChanges(async () => {
+          await this.refreshDatabaseState();
+          this.notify();
+        });
+      }
+
+      // 4. Subscribe to Realtime WebSocket events
       realtimeSync.subscribe(async (msg) => {
         if (
           msg.type === 'HABITAT_SAVED' ||
@@ -174,24 +197,37 @@ class StateManager {
 
   public async refreshDatabaseState() {
     try {
-      const [habitats, stats] = await Promise.allSettled([
+      const [habitats, stats, supaHabitats] = await Promise.allSettled([
         apiClient.getHabitats(),
         apiClient.getDashboardStats(),
+        supabaseService.isConfigured() ? supabaseService.getHabitats() : Promise.resolve([]),
       ]);
 
+      const mergedHabitats: any[] = [];
       if (habitats.status === 'fulfilled' && Array.isArray(habitats.value)) {
-        this.state.dbHabitats = habitats.value;
+        mergedHabitats.push(...habitats.value);
+      }
+      if (supaHabitats.status === 'fulfilled' && Array.isArray(supaHabitats.value)) {
+        for (const sh of supaHabitats.value) {
+          if (!mergedHabitats.some((h) => h.id === sh.id)) {
+            mergedHabitats.push(sh);
+          }
+        }
+      }
 
-        // Sync dbHabitats into savedDesigns for quick catalog loading
-        const mappedDbDesigns: SavedHabitatDesign[] = habitats.value.map((h: any) => ({
+      if (mergedHabitats.length > 0) {
+        this.state.dbHabitats = mergedHabitats;
+
+        // Sync into savedDesigns for quick catalog loading
+        const mappedDbDesigns: SavedHabitatDesign[] = mergedHabitats.map((h: any) => ({
           id: h.id,
           name: h.name,
           description: h.description || `${h.geometry} habitat configuration`,
-          createdAt: new Date(h.createdAt || Date.now()).toLocaleDateString(),
-          updatedAt: new Date(h.updatedAt || Date.now()).toLocaleDateString(),
-          mission: h.missionConfig || this.state.mission,
-          zones: (h.zones || []).map((z: any) => ({
-            id: z.id || z.zoneId || `zone_${Math.random()}`,
+          createdAt: new Date(h.createdAt || h.created_at || Date.now()).toLocaleDateString(),
+          updatedAt: new Date(h.updatedAt || h.updated_at || Date.now()).toLocaleDateString(),
+          mission: h.missionConfig || h.mission_config || this.state.mission,
+          zones: (h.zones || h.habitat_zones || []).map((z: any) => ({
+            id: z.id || z.zoneId || z.zone_id || `zone_${Math.random()}`,
             name: z.name || 'Module',
             type: z.type || 'utility',
             category: z.category || 'utility',
@@ -201,15 +237,15 @@ class StateManager {
             length: Number(z.length) || 2,
             height: Number(z.height) || 2.4,
             rotation: Number(z.rotation) || 0,
-            noiseEmission: Number(z.noiseEmission) || 50,
-            noiseSensitivity: Number(z.noiseSensitivity) || 3,
-            privacyLevel: z.privacyLevel || 'public',
+            noiseEmission: Number(z.noiseEmission || z.noise_emission) || 50,
+            noiseSensitivity: Number(z.noiseSensitivity || z.noise_sensitivity) || 3,
+            privacyLevel: z.privacyLevel || z.privacy_level || 'public',
             occupancy: Number(z.occupancy) || 1,
             color: z.color || '#287BFF',
             icon: z.icon || '◫',
             notes: z.notes,
           })),
-          score: h.layoutScore || this.state.layoutScore,
+          score: h.layoutScore || h.layout_score || this.state.layoutScore,
           version: h.version || 1,
         }));
 
@@ -252,10 +288,18 @@ class StateManager {
           totalScore: this.state.layoutScore.totalScore,
         };
 
-        const res = await apiClient.saveHabitat(payload);
-        if (res?.habitat?.id) {
-          this.state.currentDesignId = res.habitat.id;
-          realtimeSync.broadcast('HABITAT_UPDATED', res.habitat);
+        const [res, supaRes] = await Promise.allSettled([
+          apiClient.saveHabitat(payload),
+          supabaseService.isConfigured() ? supabaseService.saveHabitat(payload) : Promise.resolve(null),
+        ]);
+
+        const savedId =
+          (res.status === 'fulfilled' && res.value?.habitat?.id) ||
+          (supaRes.status === 'fulfilled' && supaRes.value?.id);
+
+        if (savedId) {
+          this.state.currentDesignId = savedId;
+          realtimeSync.broadcast('HABITAT_UPDATED', { id: savedId });
         }
 
         this.state.syncStatus = 'synced';
@@ -421,19 +465,27 @@ class StateManager {
         totalScore: this.state.layoutScore.totalScore,
       };
 
-      const res = await apiClient.saveHabitat(dbPayload);
-      if (res?.habitat?.id) {
-        this.state.currentDesignId = res.habitat.id;
-        localDesign.id = res.habitat.id;
+      const [res, supaRes] = await Promise.allSettled([
+        apiClient.saveHabitat(dbPayload),
+        supabaseService.isConfigured() ? supabaseService.saveHabitat(dbPayload) : Promise.resolve(null),
+      ]);
+
+      const savedId =
+        (res.status === 'fulfilled' && res.value?.habitat?.id) ||
+        (supaRes.status === 'fulfilled' && supaRes.value?.id);
+
+      if (savedId) {
+        this.state.currentDesignId = savedId;
+        localDesign.id = savedId;
 
         // Create version checkpoint
         try {
-          await apiClient.createVersionCheckpoint(res.habitat.id, `Manual checkpoint by ${this.state.user.name}`);
+          await apiClient.createVersionCheckpoint(savedId, `Manual checkpoint by ${this.state.user.name}`);
         } catch (e) {
           console.warn('Checkpoint notice:', e);
         }
 
-        realtimeSync.broadcast('HABITAT_SAVED', res.habitat);
+        realtimeSync.broadcast('HABITAT_SAVED', { id: savedId });
       }
 
       await this.refreshDatabaseState();
@@ -464,7 +516,10 @@ class StateManager {
   public async deleteSavedDesign(designId: string) {
     this.state.savedDesigns = this.state.savedDesigns.filter((d) => d.id !== designId);
     try {
-      await apiClient.deleteHabitat(designId);
+      await Promise.allSettled([
+        apiClient.deleteHabitat(designId),
+        supabaseService.isConfigured() ? supabaseService.deleteHabitat(designId) : Promise.resolve(false),
+      ]);
       realtimeSync.broadcast('HABITAT_DELETED', { id: designId });
       await this.refreshDatabaseState();
     } catch (e) {
