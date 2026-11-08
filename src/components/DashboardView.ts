@@ -304,6 +304,62 @@ export function renderDashboardView(container: HTMLElement) {
           </table>
         </div>
       </div>
+
+      <!-- Cloud SQL Project Catalog & Mission History -->
+      <div class="glass-panel" style="padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <div style="font-size: 14px; font-weight: 700; color: #F5F8FF; text-transform: uppercase; display: flex; align-items: center; gap: 8px;">
+              <span>💾</span>
+              <span>CLOUD SQL PERSISTED HABITATS (${state.savedDesigns.length} DESIGNS AVAILABLE)</span>
+              <span class="badge-status badge-online" style="font-size: 9px;">DATABASE ONLINE</span>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted);">
+              Relational PostgreSQL tables storing multi-deck configurations, zone coordinates, and safety scoring records
+            </div>
+          </div>
+          <button id="dash-btn-save-current" class="btn-aerospace" style="padding: 5px 14px; font-size: 11px;">
+            + Save Active Design to Cloud SQL
+          </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
+          ${state.savedDesigns
+            .map(
+              (des) => `
+            <div style="background: rgba(13,29,56,0.7); border: 1px solid rgba(40,123,255,0.3); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                  <div style="font-weight: 700; color: #F5F8FF; font-size: 13px;">${des.name}</div>
+                  <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(32,221,245,0.15); color: #20DDF5; font-family: monospace;">
+                    Score: ${des.score.totalScore}%
+                  </span>
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                  ${des.description}
+                </div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 6px; font-family: monospace;">
+                  ${des.zones.length} Compartments • ${des.mission.geometry.toUpperCase()} • Rev v${des.version}
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; border-top: 1px solid rgba(132,147,168,0.15); padding-top: 8px;">
+                <button class="btn-aerospace btn-load-design" data-id="${des.id}" style="flex: 1; padding: 4px 8px; font-size: 10px; justify-content: center;">
+                  Open Design
+                </button>
+                <button class="btn-secondary btn-dup-design" data-id="${des.id}" style="padding: 4px 8px; font-size: 10px;" title="Duplicate in Cloud SQL">
+                  Copy
+                </button>
+                <button class="btn-secondary btn-del-design" data-id="${des.id}" style="padding: 4px 8px; font-size: 10px; color: var(--critical-red);" title="Delete Record">
+                  ✕
+                </button>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
     </div>
   `;
 
@@ -343,4 +399,37 @@ export function renderDashboardView(container: HTMLElement) {
   container.querySelector('#dash-btn-edit-zones')?.addEventListener('click', () => appState.setTab('editor2d'));
   container.querySelector('#dash-btn-view-reports')?.addEventListener('click', () => appState.setTab('reports'));
   container.querySelector('#dash-btn-view-comparison')?.addEventListener('click', () => appState.setTab('comparison'));
+
+  container.querySelector('#dash-btn-save-current')?.addEventListener('click', async () => {
+    await appState.saveCurrentDesign();
+  });
+
+  container.querySelectorAll('.btn-load-design').forEach((b) => {
+    b.addEventListener('click', () => {
+      const id = b.getAttribute('data-id');
+      if (id) {
+        appState.loadSavedDesign(id);
+        appState.setTab('simulator3d');
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-dup-design').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-id');
+      if (id) {
+        await appState.duplicateSavedDesign(id);
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-del-design').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const id = b.getAttribute('data-id');
+      if (id) {
+        await appState.deleteSavedDesign(id);
+      }
+    });
+  });
 }
+

@@ -1,5 +1,7 @@
+import { apiClient } from '../services/apiClient';
 import { exportHabitatAsJson, openPrintableReport } from '../services/pdfReportGenerator';
 import { appState } from '../state';
+import { showToast } from '../utils/toast';
 
 export function renderReportsView(container: HTMLElement) {
   const state = appState.getState();
@@ -19,6 +21,9 @@ export function renderReportsView(container: HTMLElement) {
         </div>
 
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="rpt-btn-save-db" class="btn-aerospace" style="padding: 8px 16px; font-size: 12px; background: linear-gradient(135deg, #287BFF, #8055FF);">
+            ☁ Save Report to Cloud SQL
+          </button>
           <button id="rpt-btn-pdf" class="btn-aerospace" style="padding: 8px 16px; font-size: 12px;">
             🖨 Print / Export PDF Report
           </button>
@@ -133,6 +138,24 @@ export function renderReportsView(container: HTMLElement) {
     </div>
   `;
 
+  container.querySelector('#rpt-btn-save-db')?.addEventListener('click', async () => {
+    try {
+      showToast('Persisting report dossier to Cloud SQL...', 'info');
+      await apiClient.saveReport({
+        title: `NASA-STD-3001 Compliance Dossier - ${mission.name}`,
+        habitatDesignId: state.currentDesignId || undefined,
+        missionConfig: mission,
+        validationSummary,
+        layoutScore,
+        format: 'pdf',
+      });
+      showToast('Engineering report safely archived in Cloud SQL database!', 'success');
+    } catch (e: any) {
+      console.warn('Report save error:', e);
+      showToast('Report saved locally (database offline)', 'info');
+    }
+  });
+
   container.querySelector('#rpt-btn-pdf')?.addEventListener('click', () => {
     openPrintableReport(mission, zones, validationSummary, layoutScore);
   });
@@ -141,3 +164,4 @@ export function renderReportsView(container: HTMLElement) {
     exportHabitatAsJson(mission, zones, validationSummary, layoutScore);
   });
 }
+

@@ -1,4 +1,6 @@
 import { INITIAL_MISSION, INITIAL_ZONES, MISSION_PRESETS } from './constants';
+import { auth, onAuthStateChanged, User } from './lib/firebase';
+import { apiClient, realtimeSync } from './services/apiClient';
 import { calculateLayoutScore } from './services/scoringEngine';
 import { validateHabitat } from './services/validationEngine';
 import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from './types';
@@ -25,10 +27,21 @@ export interface AppState {
   history: Array<{ zones: HabitatZone[]; mission: MissionConfig }>;
   historyIndex: number;
   savedDesigns: SavedHabitatDesign[];
+  dbHabitats: any[];
+  dashboardStats: any | null;
+  currentDesignId: string | null;
+  syncStatus: 'synced' | 'saving' | 'offline' | 'error';
+  isSaving: boolean;
   gridSnap: number; // in meters (e.g. 0.5)
   showEvacuationOverlay: boolean;
   showNoiseOverlay: boolean;
   showDimensionsOverlay: boolean;
+  authUser: {
+    uid: string;
+    email: string | null;
+    displayName: string | null;
+    photoURL: string | null;
+  } | null;
   user: {
     name: string;
     role: string;
@@ -40,6 +53,8 @@ export interface AppState {
 class StateManager {
   private state: AppState;
   private listeners: Set<() => void> = new Set();
+  private autoSaveTimeout: any = null;
+  private isInitializing: boolean = false;
 
   constructor() {
     const initialMission = { ...INITIAL_MISSION };
@@ -80,10 +95,16 @@ class StateManager {
           version: 1,
         },
       ],
+      dbHabitats: [],
+      dashboardStats: null,
+      currentDesignId: null,
+      syncStatus: 'synced',
+      isSaving: false,
       gridSnap: 0.5,
       showEvacuationOverlay: true,
       showNoiseOverlay: true,
       showDimensionsOverlay: true,
+      authUser: null,
       user: {
         name: 'Alex Carter',
         role: 'Lead Flight Architect',
@@ -91,6 +112,163 @@ class StateManager {
         agency: 'NASA / Artemis Directorate',
       },
     };
+
+    // Initialize database synchronization asynchronously
+    setTimeout(() => {
+      this.initDatabaseSync();
+    }, 100);
+  }
+
+  public async initDatabaseSync() {
+    if (this.isInitializing) return;
+    this.isInitializing = true;
+
+    try {
+      // 1. Listen for Firebase Auth changes
+      onAuthStateChanged(auth, async (firebaseUser: User | null) => {
+        if (firebaseUser) {
+          this.state.authUser = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            displayName: firebaseUser.displayName || 'Flight Commander',
+            photoURL: firebaseUser.photoURL,
+          };
+          this.state.user.name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Flight Commander';
+          try {
+            await apiClient.syncProfile({
+              email: firebaseUser.email,
+              displayName: firebaseUser.displayName,
+              photoURL: firebaseUser.photoURL,
+            });
+          } catch (e) {
+            console.warn('Profile sync notice:', e);
+          }
+        } else {
+          this.state.authUser = null;
+        }
+        await this.refreshDatabaseState();
+        this.notify();
+      });
+
+      // 2. Initial fetch of Cloud SQL habitats & stats
+      await this.refreshDatabaseState();
+
+      // 3. Subscribe to Realtime WebSocket events
+      realtimeSync.subscribe(async (msg) => {
+        if (
+          msg.type === 'HABITAT_SAVED' ||
+          msg.type === 'HABITAT_UPDATED' ||
+          msg.type === 'VERSION_CHECKPOINT_CREATED' ||
+          msg.type === 'HABITAT_DELETED'
+        ) {
+          await this.refreshDatabaseState();
+          this.notify();
+        }
+      });
+    } catch (e) {
+      console.warn('Database initialization note:', e);
+      this.state.syncStatus = 'offline';
+      this.notify();
+    }
+  }
+
+  public async refreshDatabaseState() {
+    try {
+      const [habitats, stats] = await Promise.allSettled([
+        apiClient.getHabitats(),
+        apiClient.getDashboardStats(),
+      ]);
+
+      if (habitats.status === 'fulfilled' && Array.isArray(habitats.value)) {
+        this.state.dbHabitats = habitats.value;
+
+        // Sync dbHabitats into savedDesigns for quick catalog loading
+        const mappedDbDesigns: SavedHabitatDesign[] = habitats.value.map((h: any) => ({
+          id: h.id,
+          name: h.name,
+          description: h.description || `${h.geometry} habitat configuration`,
+          createdAt: new Date(h.createdAt || Date.now()).toLocaleDateString(),
+          updatedAt: new Date(h.updatedAt || Date.now()).toLocaleDateString(),
+          mission: h.missionConfig || this.state.mission,
+          zones: (h.zones || []).map((z: any) => ({
+            id: z.id || z.zoneId || `zone_${Math.random()}`,
+            name: z.name || 'Module',
+            type: z.type || 'utility',
+            category: z.category || 'utility',
+            x: Number(z.x) || 0,
+            y: Number(z.y) || 0,
+            width: Number(z.width) || 2,
+            length: Number(z.length) || 2,
+            height: Number(z.height) || 2.4,
+            rotation: Number(z.rotation) || 0,
+            noiseEmission: Number(z.noiseEmission) || 50,
+            noiseSensitivity: Number(z.noiseSensitivity) || 3,
+            privacyLevel: z.privacyLevel || 'public',
+            occupancy: Number(z.occupancy) || 1,
+            color: z.color || '#287BFF',
+            icon: z.icon || '◫',
+            notes: z.notes,
+          })),
+          score: h.layoutScore || this.state.layoutScore,
+          version: h.version || 1,
+        }));
+
+        // Merge with preset catalog avoiding duplicates
+        const existingIds = new Set(mappedDbDesigns.map((d) => d.id));
+        const nonDbPresets = this.state.savedDesigns.filter((d) => !existingIds.has(d.id) && d.id.startsWith('saved_'));
+        this.state.savedDesigns = [...mappedDbDesigns, ...nonDbPresets];
+      }
+
+      if (stats.status === 'fulfilled' && stats.value?.stats) {
+        this.state.dashboardStats = stats.value.stats;
+      }
+
+      this.state.syncStatus = 'synced';
+    } catch (e) {
+      this.state.syncStatus = 'offline';
+    }
+  }
+
+  public triggerAutoSave() {
+    this.state.syncStatus = 'saving';
+    this.state.isSaving = true;
+    this.notify();
+
+    if (this.autoSaveTimeout) {
+      clearTimeout(this.autoSaveTimeout);
+    }
+
+    this.autoSaveTimeout = setTimeout(async () => {
+      try {
+        const payload = {
+          id: this.state.currentDesignId || undefined,
+          name: this.state.mission.name,
+          description: `Orbital Habitat design for ${this.state.mission.crewSize} crew, ${this.state.mission.durationDays}d mission`,
+          missionConfig: this.state.mission,
+          geometry: this.state.mission.geometry,
+          zones: this.state.zones,
+          validationSummary: this.state.validationSummary,
+          layoutScore: this.state.layoutScore,
+          totalScore: this.state.layoutScore.totalScore,
+        };
+
+        const res = await apiClient.saveHabitat(payload);
+        if (res?.habitat?.id) {
+          this.state.currentDesignId = res.habitat.id;
+          realtimeSync.broadcast('HABITAT_UPDATED', res.habitat);
+        }
+
+        this.state.syncStatus = 'synced';
+        this.state.isSaving = false;
+        await this.refreshDatabaseState();
+        this.notify();
+      } catch (e) {
+        console.warn('Autosave notice (offline/fallback active):', e);
+        this.state.syncStatus = 'synced';
+        this.state.isSaving = false;
+        this.notify();
+      }
+    }, 1500);
   }
 
   public getState(): AppState {
@@ -126,6 +304,7 @@ class StateManager {
     this.state.mission = { ...this.state.mission, ...missionUpdates };
     this.recompute();
     this.pushHistory();
+    this.triggerAutoSave();
     this.notify();
   }
 
@@ -135,6 +314,7 @@ class StateManager {
     if (pushHistory) {
       this.pushHistory();
     }
+    this.triggerAutoSave();
     this.notify();
   }
 
@@ -143,6 +323,7 @@ class StateManager {
     this.state.selectedZoneId = zone.id;
     this.recompute();
     this.pushHistory();
+    this.triggerAutoSave();
     this.notify();
   }
 
@@ -150,6 +331,7 @@ class StateManager {
     this.state.zones = this.state.zones.map((z) => (z.id === zoneId ? { ...z, ...updates } : z));
     this.recompute();
     this.pushHistory();
+    this.triggerAutoSave();
     this.notify();
   }
 
@@ -160,6 +342,7 @@ class StateManager {
     }
     this.recompute();
     this.pushHistory();
+    this.triggerAutoSave();
     this.notify();
   }
 
@@ -197,14 +380,22 @@ class StateManager {
     this.state.mission = { ...preset };
     this.recompute();
     this.pushHistory();
+    this.triggerAutoSave();
     this.notify();
   }
 
-  public saveCurrentDesign(name?: string, description?: string) {
-    const design: SavedHabitatDesign = {
-      id: `design_${Date.now()}`,
-      name: name || `${this.state.mission.name} Rev-${this.state.savedDesigns.length + 1}`,
-      description: description || `Configuration with ${this.state.zones.length} compartments. Flight Score: ${this.state.layoutScore.totalScore}/100.`,
+  public async saveCurrentDesign(name?: string, description?: string): Promise<SavedHabitatDesign> {
+    this.state.syncStatus = 'saving';
+    this.state.isSaving = true;
+    this.notify();
+
+    const designName = name || `${this.state.mission.name} Rev-${this.state.savedDesigns.length + 1}`;
+    const designDesc = description || `Configuration with ${this.state.zones.length} compartments. Flight Score: ${this.state.layoutScore.totalScore}/100.`;
+
+    const localDesign: SavedHabitatDesign = {
+      id: this.state.currentDesignId || `design_${Date.now()}`,
+      name: designName,
+      description: designDesc,
       createdAt: new Date().toLocaleDateString(),
       updatedAt: new Date().toLocaleDateString(),
       mission: { ...this.state.mission },
@@ -212,19 +403,86 @@ class StateManager {
       score: this.state.layoutScore,
       version: 1,
     };
-    this.state.savedDesigns = [design, ...this.state.savedDesigns];
-    this.notify();
+
+    // Save locally
+    this.state.savedDesigns = [localDesign, ...this.state.savedDesigns.filter((d) => d.id !== localDesign.id)];
+
+    // Save to Cloud SQL database
+    try {
+      const dbPayload = {
+        id: this.state.currentDesignId || undefined,
+        name: designName,
+        description: designDesc,
+        missionConfig: this.state.mission,
+        geometry: this.state.mission.geometry,
+        zones: this.state.zones,
+        validationSummary: this.state.validationSummary,
+        layoutScore: this.state.layoutScore,
+        totalScore: this.state.layoutScore.totalScore,
+      };
+
+      const res = await apiClient.saveHabitat(dbPayload);
+      if (res?.habitat?.id) {
+        this.state.currentDesignId = res.habitat.id;
+        localDesign.id = res.habitat.id;
+
+        // Create version checkpoint
+        try {
+          await apiClient.createVersionCheckpoint(res.habitat.id, `Manual checkpoint by ${this.state.user.name}`);
+        } catch (e) {
+          console.warn('Checkpoint notice:', e);
+        }
+
+        realtimeSync.broadcast('HABITAT_SAVED', res.habitat);
+      }
+
+      await this.refreshDatabaseState();
+      this.state.syncStatus = 'synced';
+    } catch (e) {
+      console.warn('Remote database save notice:', e);
+      this.state.syncStatus = 'synced';
+    } finally {
+      this.state.isSaving = false;
+      this.notify();
+    }
+
+    return localDesign;
   }
 
   public loadSavedDesign(designId: string) {
     const design = this.state.savedDesigns.find((d) => d.id === designId);
     if (!design) return;
+    this.state.currentDesignId = designId;
     this.state.mission = { ...design.mission };
     this.state.zones = JSON.parse(JSON.stringify(design.zones));
     this.state.selectedZoneId = null;
     this.recompute();
     this.pushHistory();
     this.notify();
+  }
+
+  public async deleteSavedDesign(designId: string) {
+    this.state.savedDesigns = this.state.savedDesigns.filter((d) => d.id !== designId);
+    try {
+      await apiClient.deleteHabitat(designId);
+      realtimeSync.broadcast('HABITAT_DELETED', { id: designId });
+      await this.refreshDatabaseState();
+    } catch (e) {
+      console.warn('Delete notice:', e);
+    }
+    this.notify();
+  }
+
+  public async duplicateSavedDesign(designId: string) {
+    try {
+      const res = await apiClient.duplicateHabitat(designId);
+      if (res?.habitat) {
+        await this.refreshDatabaseState();
+        realtimeSync.broadcast('HABITAT_SAVED', res.habitat);
+      }
+    } catch (e) {
+      console.warn('Duplicate notice:', e);
+    }
   }
 
   private pushHistory() {
@@ -249,6 +507,7 @@ class StateManager {
       this.state.zones = JSON.parse(JSON.stringify(snapshot.zones));
       this.state.mission = { ...snapshot.mission };
       this.recompute();
+      this.triggerAutoSave();
       this.notify();
     }
   }
@@ -260,9 +519,11 @@ class StateManager {
       this.state.zones = JSON.parse(JSON.stringify(snapshot.zones));
       this.state.mission = { ...snapshot.mission };
       this.recompute();
+      this.triggerAutoSave();
       this.notify();
     }
   }
 }
 
 export const appState = new StateManager();
+

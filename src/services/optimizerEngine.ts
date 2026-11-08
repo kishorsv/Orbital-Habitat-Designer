@@ -179,6 +179,15 @@ export function generateOptimizedLayout(
   };
 }
 
+export function generateOptimizedProposals(
+  mission: MissionConfig,
+  currentZones: HabitatZone[],
+  _currentScoreTotal?: number
+): OptimizedLayoutProposal[] {
+  const proposal = generateOptimizedLayout(mission, currentZones);
+  return [proposal];
+}
+
 /**
  * Ask Gemini AI for deep aerospace architectural feedback and astronaut human-factors critique.
  */
@@ -211,9 +220,23 @@ Format your answer with concise markdown headings and bullet points.`;
     ? `${userPrompt}\n\nHabitat Configuration:\nMission: ${mission.name} (${mission.missionType}, ${mission.crewSize} astronauts, ${mission.durationDays} days)\nGeometry: ${mission.geometry} (${mission.length}m x ${mission.width}m x ${mission.height}m)\nZones:\n${zoneSummary}`
     : `Please review our current space habitat configuration and provide an aerospace architecture critique:\nMission: ${mission.name} (${mission.missionType}, ${mission.crewSize} astronauts, ${mission.durationDays} days)\nGeometry: ${mission.geometry} (${mission.length}m x ${mission.width}m x ${mission.height}m)\nZones:\n${zoneSummary}`;
 
-  if (!apiKey) {
-    // High-quality deterministic aerospace review when no API key is provided
-    return `### Aerospace Architecture Analysis (NASA-STD-3001 Standards)
+  try {
+    // Try server-side proxy route which securely uses process.env.GEMINI_API_KEY
+    const { apiClient } = await import('./apiClient');
+    const res = await apiClient.askAi({
+      prompt: promptText,
+      mission,
+      zones,
+    });
+    if (res?.analysis) {
+      return res.analysis;
+    }
+  } catch (e) {
+    console.warn('Server-side AI route notice, checking fallback:', e);
+  }
+
+  // High-quality deterministic aerospace review when no external server or API key is provided
+  return `### Aerospace Architecture Analysis (NASA-STD-3001 Standards)
 
 **Mission Profile**: ${mission.name} | ${mission.crewSize} Astronauts | ${mission.durationDays} Days Duration
 
@@ -231,28 +254,5 @@ Format your answer with concise markdown headings and bullet points.`;
 
 #### 4. Psychological Resilience for ${mission.durationDays}-Day Duration
 - **Evaluation**: Long-duration missions require distinct separation between "Work" (Science Lab) and "Rest/Play" (Cupola / Recreation). Shared wardroom dining fosters crew cohesion and prevents social alienation.`;
-  }
-
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: promptText,
-      config: {
-        systemInstruction,
-        temperature: 0.3,
-      },
-    });
-
-    return response.text || 'Architectural analysis completed.';
-  } catch (err: any) {
-    console.warn('Gemini API call failed, falling back to local analysis:', err);
-    return `### Aerospace Architecture Analysis
-
-**Mission**: ${mission.name} (${mission.crewSize} crew, ${mission.durationDays} days)
-
-- **Acoustic Segregation**: Maintain heavy buffer zones between high-vibration equipment (treadmill, compressors) and sleep bunks.
-- **Microbial Control**: Isolate food preparation from sanitation facilities by at least 2.0 meters.
-- **Emergency Routes**: Keep primary thoroughfares unobstructed with minimum 1.0m width to ensure uninhibited pressurized suit egress.`;
-  }
 }
+
