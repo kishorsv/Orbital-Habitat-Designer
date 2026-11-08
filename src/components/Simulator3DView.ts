@@ -1,12 +1,13 @@
 import { Habitat3DViewer } from '../scene/habitat3d';
 import { appState } from '../state';
+import { StructuralIntegrityGauge } from './StructuralIntegrityGauge';
 
 export function renderSimulator3DView(container: HTMLElement) {
   const state = appState.getState();
   const { mission, zones, selectedZoneId } = state;
 
   container.innerHTML = `
-    <div style="position: relative; width: 100%; height: calc(100vh - 120px); min-height: 600px; display: flex; flex-direction: column; overflow: hidden;">
+    <div id="sim-viewport-wrapper" style="position: relative; width: 100%; height: calc(100vh - 120px); min-height: 600px; display: flex; flex-direction: column; overflow: hidden;">
       <!-- Top HUD Floating Dock -->
       <div 
         class="glass-panel" 
@@ -41,6 +42,11 @@ export function renderSimulator3DView(container: HTMLElement) {
         <!-- Cutaway Toggle -->
         <button id="sim-btn-cutaway" class="btn-aerospace" style="padding: 4px 12px; font-size: 11px;">
           Cutaway Hull: ON
+        </button>
+
+        <!-- Stress Heatmap Toggle -->
+        <button id="sim-btn-stress-heatmap" class="btn-secondary" style="padding: 4px 12px; font-size: 11px;">
+          Stress Heatmap: OFF
         </button>
 
         <button id="sim-btn-back-2d" class="btn-secondary" style="padding: 4px 12px; font-size: 11px;">
@@ -84,6 +90,7 @@ export function renderSimulator3DView(container: HTMLElement) {
   `;
 
   const canvasHost = container.querySelector('#threejs-canvas-host') as HTMLElement;
+  const viewportWrapper = container.querySelector('#sim-viewport-wrapper') as HTMLElement;
   let cutaway = true;
 
   const viewer = new Habitat3DViewer(canvasHost, mission, zones, (zoneId) => {
@@ -98,6 +105,37 @@ export function renderSimulator3DView(container: HTMLElement) {
   if (selectedZoneId) {
     viewer.selectZone(selectedZoneId);
   }
+
+  // Real-Time Circular SVG Structural Integrity Gauge Component
+  const stressHeatmapBtn = container.querySelector('#sim-btn-stress-heatmap') as HTMLElement;
+
+  const gauge = new StructuralIntegrityGauge(viewportWrapper, mission, zones, {
+    onToggleStressHeatmap: (enabled, report) => {
+      viewer.setStressHeatmapMode(enabled, report);
+      if (stressHeatmapBtn) {
+        stressHeatmapBtn.className = enabled ? 'btn-aerospace' : 'btn-secondary';
+        stressHeatmapBtn.textContent = `Stress Heatmap: ${enabled ? 'ON' : 'OFF'}`;
+      }
+    },
+    onSelectZone: (zoneId) => {
+      viewer.selectZone(zoneId);
+    },
+  });
+
+  // Top HUD Stress Heatmap toggle button
+  stressHeatmapBtn?.addEventListener('click', () => {
+    const nextState = !viewer.stressHeatmapMode;
+    viewer.setStressHeatmapMode(nextState, gauge.getReport());
+    stressHeatmapBtn.className = nextState ? 'btn-aerospace' : 'btn-secondary';
+    stressHeatmapBtn.textContent = `Stress Heatmap: ${nextState ? 'ON' : 'OFF'}`;
+
+    // Synchronize button text inside gauge widget
+    const gaugeBtn = container.querySelector('#gauge-btn-toggle-heatmap') as HTMLElement;
+    if (gaugeBtn) {
+      gaugeBtn.className = nextState ? 'btn-aerospace' : 'btn-secondary';
+      gaugeBtn.innerHTML = `<span>${nextState ? '🔥 3D Stress Heatmap: ON' : '👁 View 3D Stress Heatmap'}</span>`;
+    }
+  });
 
   // Camera preset buttons
   container.querySelector('#cam-preset-orbital')?.addEventListener('click', () => viewer.setCameraPreset('orbital'));
@@ -116,9 +154,23 @@ export function renderSimulator3DView(container: HTMLElement) {
   // Back to 2D
   container.querySelector('#sim-btn-back-2d')?.addEventListener('click', () => {
     viewer.dispose();
+    gauge.dispose();
     appState.setTab('editor2d');
   });
 
+  // Subscribe to state updates while in 3D simulator
+  const unsubscribeState = appState.subscribe(() => {
+    const curState = appState.getState();
+    if (curState.currentTab === 'simulator3d') {
+      gauge.updateData(curState.mission, curState.zones);
+      viewer.syncZones(curState.zones);
+    }
+  });
+
   // Store cleanup
-  (container as any)._cleanup3D = () => viewer.dispose();
+  (container as any)._cleanup3D = () => {
+    unsubscribeState();
+    gauge.dispose();
+    viewer.dispose();
+  };
 }

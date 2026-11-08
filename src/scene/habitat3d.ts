@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { HabitatZone, MissionConfig } from '../types';
+import { StructuralStressReport } from '../services/structuralStressEngine';
 
 export class Habitat3DViewer {
   container: HTMLElement;
@@ -27,6 +28,8 @@ export class Habitat3DViewer {
   zones: HabitatZone[];
   selectedZoneId: string | null = null;
   cutawayMode: boolean = true;
+  stressHeatmapMode: boolean = false;
+  stressReport?: StructuralStressReport;
   onZoneSelect?: (zoneId: string) => void;
 
   raycaster = new THREE.Raycaster();
@@ -436,16 +439,35 @@ export class Habitat3DViewer {
       const zoneGeo = new THREE.BoxGeometry(w - 0.08, h - 0.08, l - 0.08);
 
       const isSelected = z.id === this.selectedZoneId;
-      const baseColor = new THREE.Color(z.color);
+
+      // Determine material color: standard category color or dynamic stress heatmap
+      let baseColor = new THREE.Color(z.color);
+      let labelExtraText = '';
+
+      if (this.stressHeatmapMode && this.stressReport) {
+        const stressDetail = this.stressReport.zoneStresses.find((s) => s.zoneId === z.id);
+        if (stressDetail) {
+          if (stressDetail.isCritical) {
+            baseColor = new THREE.Color(0xff465f); // Critical crimson
+          } else if (stressDetail.localStressMpa > 35) {
+            baseColor = new THREE.Color(0xffaa42); // Elevated amber
+          } else {
+            baseColor = new THREE.Color(0x35d69a); // Safe emerald
+          }
+          labelExtraText = ` • ${stressDetail.localStressMpa} MPa`;
+        }
+      }
+
+      const isCriticalStress = this.stressHeatmapMode && baseColor.getHexString() === 'ff465f';
 
       const zoneMat = new THREE.MeshPhysicalMaterial({
         color: baseColor,
         metalness: 0.35,
         roughness: 0.35,
         transparent: true,
-        opacity: isSelected ? 0.96 : 0.78,
-        emissive: isSelected ? baseColor : 0x000000,
-        emissiveIntensity: isSelected ? 0.45 : 0.0,
+        opacity: isSelected ? 0.96 : this.stressHeatmapMode ? 0.88 : 0.78,
+        emissive: isSelected ? baseColor : isCriticalStress ? new THREE.Color(0xff465f) : 0x000000,
+        emissiveIntensity: isSelected ? 0.45 : isCriticalStress ? 0.5 : 0.0,
       });
 
       const zoneMesh = new THREE.Mesh(zoneGeo, zoneMat);
@@ -457,8 +479,8 @@ export class Habitat3DViewer {
       // Room border highlight
       const edgeGeo = new THREE.EdgesGeometry(zoneGeo);
       const edgeMat = new THREE.LineBasicMaterial({
-        color: isSelected ? 0xffffff : baseColor.clone().offsetHSL(0, 0, 0.25),
-        linewidth: isSelected ? 3 : 1,
+        color: isSelected ? 0xffffff : isCriticalStress ? 0xff465f : baseColor.clone().offsetHSL(0, 0, 0.25),
+        linewidth: isSelected || isCriticalStress ? 3 : 1,
       });
       const edgeMesh = new THREE.LineSegments(edgeGeo, edgeMat);
       zoneMesh.add(edgeMesh);
@@ -466,10 +488,18 @@ export class Habitat3DViewer {
       this.zonesGroup.add(zoneMesh);
 
       // Floating 3D Label Sprite
-      const labelSprite = this.createZoneLabelSprite(z.name, z.color, isSelected);
+      const labelText = `${z.name}${labelExtraText}`;
+      const labelColor = isCriticalStress ? '#FF465F' : z.color;
+      const labelSprite = this.createZoneLabelSprite(labelText, labelColor, isSelected);
       labelSprite.position.set(z.x + w / 2, h + 0.38, z.y + l / 2);
       this.labelsGroup.add(labelSprite);
     }
+  }
+
+  public setStressHeatmapMode(enabled: boolean, report?: StructuralStressReport) {
+    this.stressHeatmapMode = enabled;
+    if (report) this.stressReport = report;
+    this.syncZones(this.zones);
   }
 
   private createZoneLabelSprite(text: string, color: string, isSelected: boolean): THREE.Sprite {
