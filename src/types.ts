@@ -30,7 +30,11 @@ export type ZoneType =
   | 'recreation'
   | 'emergency_exit'
   | 'life_support'
-  | 'utility';
+  | 'utility'
+  | 'hydroponics'
+  | 'reactor_core'
+  | 'crew_quarters'
+  | 'command_bridge';
 
 export interface HabitatZone {
   id: string;

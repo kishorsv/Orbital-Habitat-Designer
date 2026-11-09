@@ -1,6 +1,11 @@
-import { ZONE_TEMPLATES } from '../constants';
+import { ZONE_TEMPLATES, TEMPLATE_CATEGORIES } from '../constants';
 import { appState } from '../state';
 import { HabitatZone, ZoneType } from '../types';
+import { showToast } from '../utils/toast';
+
+// Module-level UI filter state preserved across renders
+let activeCategoryFilter = 'all';
+let activeSearchQuery = '';
 
 export function renderEditor2DView(container: HTMLElement) {
   const state = appState.getState();
@@ -8,13 +13,35 @@ export function renderEditor2DView(container: HTMLElement) {
 
   const selectedZone = zones.find((z) => z.id === selectedZoneId);
 
-  // Canvas scaling: 1 meter = 45 pixels at zoom 1.0
+  // Canvas scaling: 1 meter = 42 pixels at zoom 1.0
   const zoom = 1.0;
   const pixelsPerMeter = 42 * zoom;
   const canvasWidthMeters = mission.length;
   const canvasHeightMeters = mission.width;
   const canvasPixelWidth = Math.round(canvasWidthMeters * pixelsPerMeter);
   const canvasPixelHeight = Math.round(canvasHeightMeters * pixelsPerMeter);
+
+  const allTemplates = Object.entries(ZONE_TEMPLATES);
+
+  // Filter templates based on active category and search
+  const filteredTemplates = allTemplates.filter(([key, template]) => {
+    const matchesCategory =
+      activeCategoryFilter === 'all' ||
+      template.category === activeCategoryFilter ||
+      (activeCategoryFilter === 'science' && (template.type === 'research_lab' || template.type === 'hydroponics')) ||
+      (activeCategoryFilter === 'crew' && (template.category === 'crew' || template.type === 'crew_quarters' || template.type === 'sleeping')) ||
+      (activeCategoryFilter === 'utility' && (template.category === 'utility' || template.type === 'reactor_core' || template.type === 'life_support'));
+
+    const query = activeSearchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      template.name.toLowerCase().includes(query) ||
+      key.toLowerCase().includes(query) ||
+      template.category.toLowerCase().includes(query) ||
+      (template.notes && template.notes.toLowerCase().includes(query));
+
+    return matchesCategory && matchesSearch;
+  });
 
   container.innerHTML = `
     <div style="display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; flex: 1; max-width: 100%;">
@@ -58,63 +85,178 @@ export function renderEditor2DView(container: HTMLElement) {
         </div>
       </div>
 
-      <!-- Main Workspace: Left Palette + Canvas + Right Inspector -->
-      <div style="display: flex; gap: 14px; flex: 1; min-height: 620px; flex-wrap: wrap;">
-        <!-- Left: Zone Component Palette -->
-        <div class="glass-panel" style="width: 240px; padding: 12px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 800px; overflow-y: auto;">
-          <div style="font-size: 12px; font-weight: 700; color: #20DDF5; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(40,123,255,0.25); padding-bottom: 6px;">
-            HABITAT MODULES (12)
-          </div>
-          <div style="font-size: 11px; color: var(--text-muted); line-height: 1.3;">
-            Click any zone to add into the pressure vessel deck:
+      <!-- Main Workspace: Left Template Library + Center Canvas + Right Inspector -->
+      <div style="display: flex; gap: 14px; flex: 1; min-height: 640px; flex-wrap: wrap;">
+        
+        <!-- Left: Pre-Configured Zone Template Library -->
+        <div class="glass-panel" style="width: 280px; padding: 14px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; max-height: 820px; overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(40,123,255,0.25); padding-bottom: 8px;">
+            <div style="font-size: 12px; font-weight: 700; color: #20DDF5; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+              <span>MODULE TEMPLATES</span>
+            </div>
+            <span id="template-count-badge" style="font-size: 10px; padding: 2px 7px; background: rgba(32,221,245,0.12); border: 1px solid rgba(32,221,245,0.3); border-radius: 10px; color: #20DDF5; font-family: monospace;">
+              ${filteredTemplates.length} / ${allTemplates.length}
+            </span>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 6px;" id="zone-palette-list">
-            ${Object.entries(ZONE_TEMPLATES)
-              .map(([key, template]) => `
-              <div 
-                class="palette-zone-item" 
-                data-type="${key}"
+          <!-- Drag and Drop Guidance Pill -->
+          <div style="font-size: 10.5px; color: #20DDF5; background: rgba(32,221,245,0.08); border: 1px dashed rgba(32,221,245,0.35); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; line-height: 1.3;">
+            <span style="font-size: 13px; font-weight: bold;">⠿</span>
+            <span>Drag any module directly onto the canvas, or click <strong>+</strong> to add.</span>
+          </div>
+
+          <!-- Search Filter Input -->
+          <div style="position: relative;">
+            <input 
+              type="text" 
+              id="template-search-input" 
+              value="${activeSearchQuery}"
+              placeholder="Search (e.g. Hydro, Reactor, Crew)..." 
+              style="width: 100%; padding: 6px 10px 6px 28px; background: rgba(7, 11, 22, 0.85); border: 1px solid rgba(40, 123, 255, 0.35); border-radius: 6px; font-size: 11px; color: #fff; outline: none; transition: border-color 0.2s;"
+            />
+            <span style="position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--text-muted); pointer-events: none;">🔍</span>
+            ${
+              activeSearchQuery
+                ? `<button id="btn-clear-search" style="position: absolute; right: 6px; top: 4px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px;">✕</button>`
+                : ''
+            }
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 2px;" id="template-category-pills">
+            ${TEMPLATE_CATEGORIES.map(
+              (cat) => `
+              <button 
+                class="template-category-pill ${activeCategoryFilter === cat.id ? 'active' : ''}" 
+                data-category="${cat.id}"
                 style="
-                  display: flex; 
-                  align-items: center; 
-                  gap: 8px; 
-                  padding: 8px 10px; 
-                  background: rgba(15, 27, 51, 0.7); 
-                  border: 1px solid rgba(132, 147, 168, 0.2); 
-                  border-left: 4px solid ${template.color}; 
-                  border-radius: 6px; 
-                  cursor: pointer; 
-                  transition: all 0.15s ease;
+                  font-size: 10px; 
+                  padding: 3px 7px; 
+                  border-radius: 12px; 
+                  background: rgba(15, 27, 51, 0.65); 
+                  border: 1px solid rgba(40, 123, 255, 0.25); 
+                  color: ${activeCategoryFilter === cat.id ? '#ffffff' : 'var(--text-muted)'};
                 "
               >
-                <div style="width: 10px; height: 10px; border-radius: 50%; background: ${template.color}; flex-shrink: 0;"></div>
-                <div style="flex: 1; min-width: 0;">
-                  <div style="font-size: 12px; font-weight: 600; color: #F5F8FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    ${template.name}
+                ${cat.label}
+              </button>
+            `
+            ).join('')}
+          </div>
+
+          <!-- Templates Cards List -->
+          <div style="display: flex; flex-direction: column; gap: 8px;" id="zone-palette-list">
+            ${
+              filteredTemplates.length > 0
+                ? filteredTemplates
+                    .map(([key, template]) => `
+                <div 
+                  class="palette-zone-item" 
+                  data-type="${key}"
+                  draggable="true"
+                  title="Drag and drop onto canvas: ${template.name}"
+                  style="
+                    display: flex; 
+                    align-items: stretch; 
+                    gap: 8px; 
+                    padding: 8px 10px; 
+                    background: rgba(15, 27, 51, 0.7); 
+                    border: 1px solid rgba(132, 147, 168, 0.2); 
+                    border-left: 4px solid ${template.color}; 
+                    border-radius: 6px; 
+                    cursor: grab;
+                    position: relative;
+                  "
+                >
+                  <!-- Drag Grip -->
+                  <div style="display: flex; align-items: center; justify-content: center; color: rgba(245,248,255,0.4); font-size: 13px; flex-shrink: 0;" title="Drag handle">
+                    ⠿
                   </div>
-                  <div style="font-size: 10px; color: var(--text-muted); display: flex; gap: 6px;">
-                    <span>${template.width}×${template.length}m</span>
-                    <span>•</span>
-                    <span>${template.noiseEmission}dB</span>
+
+                  <!-- Template Info -->
+                  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+                      <span style="font-size: 12px; font-weight: 700; color: #F5F8FF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${template.name}
+                      </span>
+                      <span style="font-size: 9px; padding: 1px 4px; border-radius: 3px; background: ${template.color}22; color: ${template.color}; border: 1px solid ${template.color}40; text-transform: uppercase; font-weight: bold; flex-shrink: 0;">
+                        ${template.category}
+                      </span>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div style="font-size: 10px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; font-family: monospace;">
+                      <span>${template.width}×${template.length}m</span>
+                      <span>•</span>
+                      <span style="color: ${template.noiseEmission > 65 ? '#FFAA42' : 'inherit'};">${template.noiseEmission}dB</span>
+                      <span>•</span>
+                      <span>Cap: ${template.occupancy}</span>
+                    </div>
+
+                    <!-- Quick Engineering Note snippet -->
+                    ${
+                      template.notes
+                        ? `
+                      <div style="font-size: 9.5px; color: rgba(245,248,255,0.55); line-height: 1.25; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${template.notes}">
+                        ${template.notes}
+                      </div>
+                    `
+                        : ''
+                    }
                   </div>
+
+                  <!-- Quick Add Button -->
+                  <button 
+                    class="palette-add-btn" 
+                    data-type="${key}"
+                    title="Click to add onto deck plan"
+                    style="
+                      background: rgba(32, 221, 245, 0.12); 
+                      border: 1px solid rgba(32, 221, 245, 0.35); 
+                      color: #20DDF5; 
+                      border-radius: 4px; 
+                      width: 24px; 
+                      height: 24px; 
+                      display: flex; 
+                      align-items: center; 
+                      justify-content: center; 
+                      cursor: pointer; 
+                      font-size: 14px; 
+                      font-weight: bold;
+                      align-self: center;
+                      flex-shrink: 0;
+                      transition: background 0.15s;
+                    "
+                  >
+                    +
+                  </button>
                 </div>
-                <div style="font-size: 14px; color: var(--cyan); font-weight: bold;">+</div>
+              `)
+                    .join('')
+                : `
+              <div style="text-align: center; padding: 28px 10px; color: var(--text-muted); font-size: 11px;">
+                No habitat modules match "<em>${activeSearchQuery}</em>".
+                <div style="margin-top: 8px;">
+                  <button id="btn-reset-filters" class="btn-secondary" style="font-size: 10px; padding: 3px 8px;">Reset Filters</button>
+                </div>
               </div>
-            `)
-              .join('')}
+            `
+            }
           </div>
         </div>
 
-        <!-- Center: Interactive Deck Plan Canvas -->
+        <!-- Center: Interactive Deck Plan Canvas & Dropzone -->
         <div class="glass-panel" style="flex: 1; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: auto; min-width: 480px; position: relative;">
           <!-- Ruler & Scale Info -->
           <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; color: var(--text-muted); font-family: monospace;">
-            <div>PRESSURE HULL BOUNDARY: ${mission.length}m × ${mission.width}m (${mission.geometry.toUpperCase()})</div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span>PRESSURE HULL BOUNDARY: ${mission.length}m × ${mission.width}m (${mission.geometry.toUpperCase()})</span>
+              <span style="color: #20DDF5; background: rgba(32,221,245,0.1); padding: 1px 6px; border-radius: 3px;">DRAG & DROP ACTIVE</span>
+            </div>
             <div>SCALE: 1m = ${Math.round(pixelsPerMeter)}px</div>
           </div>
 
-          <!-- The Canvas Container -->
+          <!-- The Canvas Container (Drop Target) -->
           <div 
             id="editor-canvas-container"
             style="
@@ -127,9 +269,29 @@ export function renderEditor2DView(container: HTMLElement) {
               box-shadow: 0 0 30px rgba(7, 11, 22, 0.9), inset 0 0 40px rgba(0, 0, 0, 0.7);
               overflow: hidden;
               user-select: none;
+              transition: border-color 0.2s ease, box-shadow 0.2s ease;
             "
             class="canvas-grid-pattern"
           >
+            <!-- Drop Ghost Overlay (visible during drag) -->
+            <div 
+              id="editor-canvas-drag-ghost" 
+              style="
+                display: none; 
+                position: absolute; 
+                border: 2px dashed #20DDF5; 
+                background: rgba(32, 221, 245, 0.15); 
+                border-radius: 6px; 
+                pointer-events: none; 
+                z-index: 50;
+                box-shadow: 0 0 20px rgba(32, 221, 245, 0.35);
+              "
+            >
+              <div id="drag-ghost-label" style="position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 700; color: #20DDF5; font-family: monospace;">
+                DROP MODULE
+              </div>
+            </div>
+
             <!-- SVG Overlay for Emergency Evacuation Routes and Noise Gradient -->
             <svg 
               id="editor-canvas-svg"
@@ -276,7 +438,7 @@ export function renderEditor2DView(container: HTMLElement) {
         </div>
 
         <!-- Right: Selection Inspector & Validation Diagnostics -->
-        <div class="glass-panel" style="width: 300px; padding: 14px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; max-height: 800px; overflow-y: auto;">
+        <div class="glass-panel" style="width: 300px; padding: 14px; display: flex; flex-direction: column; gap: 14px; flex-shrink: 0; max-height: 820px; overflow-y: auto;">
           ${
             selectedZone
               ? `
@@ -412,27 +574,207 @@ export function renderEditor2DView(container: HTMLElement) {
 
   // --- Attach Interactive Event Handlers ---
 
-  // 1. Zone Palette click to add
-  const paletteItems = container.querySelectorAll('.palette-zone-item');
-  paletteItems.forEach((item) => {
-    item.addEventListener('click', () => {
-      const type = item.getAttribute('data-type') as ZoneType;
-      const template = ZONE_TEMPLATES[type];
-      if (template) {
-        // Place in available coordinate
-        const newZone: HabitatZone = {
-          ...template,
-          id: `zone_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-          x: 1.0,
-          y: 1.0,
-        };
-        appState.addZone(newZone);
-      }
+  // Helper to add a zone from a template key with position
+  const placeTemplateOnCanvas = (typeKey: ZoneType, targetX?: number, targetY?: number) => {
+    const template = ZONE_TEMPLATES[typeKey];
+    if (!template) return;
+
+    let posX = targetX !== undefined ? targetX : 1.0;
+    let posY = targetY !== undefined ? targetY : 1.0;
+
+    // Apply grid snap
+    const snap = appState.getState().gridSnap;
+    if (snap > 0) {
+      posX = Math.round(posX / snap) * snap;
+      posY = Math.round(posY / snap) * snap;
+    }
+
+    // Clamp inside pressure hull
+    posX = Math.max(0, Math.min(mission.length - template.width, posX));
+    posY = Math.max(0, Math.min(mission.width - template.length, posY));
+    posX = Math.round(posX * 10) / 10;
+    posY = Math.round(posY * 10) / 10;
+
+    const newZone: HabitatZone = {
+      ...template,
+      id: `zone_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      x: posX,
+      y: posY,
+    };
+
+    appState.addZone(newZone);
+    appState.selectZone(newZone.id);
+    showToast(`Deployed ${template.name} at (${posX.toFixed(1)}m, ${posY.toFixed(1)}m)`, 'success');
+  };
+
+  // 1. Template Library: Search & Category Filter Listeners
+  const searchInput = container.querySelector('#template-search-input') as HTMLInputElement;
+  searchInput?.addEventListener('input', () => {
+    activeSearchQuery = searchInput.value;
+    renderEditor2DView(container);
+    // Refocus search input and keep cursor position
+    const newSearch = container.querySelector('#template-search-input') as HTMLInputElement;
+    if (newSearch) {
+      newSearch.focus();
+      newSearch.setSelectionRange(newSearch.value.length, newSearch.value.length);
+    }
+  });
+
+  container.querySelector('#btn-clear-search')?.addEventListener('click', () => {
+    activeSearchQuery = '';
+    renderEditor2DView(container);
+  });
+
+  const categoryPills = container.querySelectorAll('.template-category-pill');
+  categoryPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const cat = pill.getAttribute('data-category') || 'all';
+      activeCategoryFilter = cat;
+      renderEditor2DView(container);
     });
   });
 
-  // 2. Select zone & Drag handling
+  container.querySelector('#btn-reset-filters')?.addEventListener('click', () => {
+    activeCategoryFilter = 'all';
+    activeSearchQuery = '';
+    renderEditor2DView(container);
+  });
+
+  // 2. Drag-and-Drop from Template Library onto Canvas
   const canvasContainer = container.querySelector('#editor-canvas-container') as HTMLElement;
+  const dragGhost = container.querySelector('#editor-canvas-drag-ghost') as HTMLElement;
+  const dragGhostLabel = container.querySelector('#drag-ghost-label') as HTMLElement;
+
+  const paletteItems = container.querySelectorAll<HTMLElement>('.palette-zone-item');
+  paletteItems.forEach((item) => {
+    // A. Drag Start on Template Card
+    item.addEventListener('dragstart', (e: Event) => {
+      const dragEvent = e as DragEvent;
+      const type = item.getAttribute('data-type') as ZoneType;
+      if (!type) return;
+
+      item.classList.add('dragging');
+      if (dragEvent.dataTransfer) {
+        dragEvent.dataTransfer.setData('text/plain', type);
+        dragEvent.dataTransfer.setData('application/x-habitat-template', type);
+        dragEvent.dataTransfer.effectAllowed = 'copy';
+      }
+    });
+
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      canvasContainer?.classList.remove('drop-target-active');
+      if (dragGhost) dragGhost.style.display = 'none';
+    });
+
+    // B. Alternative Click on + button or card to add
+    const addBtn = item.querySelector('.palette-add-btn');
+    addBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const type = item.getAttribute('data-type') as ZoneType;
+      // Stagger slightly away from (1, 1) if occupied
+      const existingAtOrigin = state.zones.some((z) => Math.abs(z.x - 1.0) < 0.5 && Math.abs(z.y - 1.0) < 0.5);
+      const targetX = existingAtOrigin ? 2.5 : 1.0;
+      const targetY = existingAtOrigin ? 2.5 : 1.0;
+      placeTemplateOnCanvas(type, targetX, targetY);
+    });
+
+    item.addEventListener('click', (e) => {
+      // If clicking inside add button, already handled
+      if ((e.target as HTMLElement).closest('.palette-add-btn')) return;
+      const type = item.getAttribute('data-type') as ZoneType;
+      const existingAtOrigin = state.zones.some((z) => Math.abs(z.x - 1.0) < 0.5 && Math.abs(z.y - 1.0) < 0.5);
+      const targetX = existingAtOrigin ? 2.5 : 1.0;
+      const targetY = existingAtOrigin ? 2.5 : 1.0;
+      placeTemplateOnCanvas(type, targetX, targetY);
+    });
+  });
+
+  // 3. Canvas Container Drop Target Listeners
+  if (canvasContainer) {
+    canvasContainer.addEventListener('dragenter', (e: DragEvent) => {
+      e.preventDefault();
+      canvasContainer.classList.add('drop-target-active');
+    });
+
+    canvasContainer.addEventListener('dragover', (e: DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'copy';
+      }
+      canvasContainer.classList.add('drop-target-active');
+
+      // Update interactive drag ghost position
+      if (dragGhost) {
+        const rect = canvasContainer.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        // Try to read type or default to 2.4m x 2.2m ghost
+        const ghostWidthPx = 2.4 * pixelsPerMeter;
+        const ghostHeightPx = 2.2 * pixelsPerMeter;
+
+        let ghostX = mouseX - ghostWidthPx / 2;
+        let ghostY = mouseY - ghostHeightPx / 2;
+
+        const snap = appState.getState().gridSnap;
+        if (snap > 0) {
+          const snapPx = snap * pixelsPerMeter;
+          ghostX = Math.round(ghostX / snapPx) * snapPx;
+          ghostY = Math.round(ghostY / snapPx) * snapPx;
+        }
+
+        ghostX = Math.max(0, Math.min(canvasPixelWidth - ghostWidthPx, ghostX));
+        ghostY = Math.max(0, Math.min(canvasPixelHeight - ghostHeightPx, ghostY));
+
+        dragGhost.style.display = 'block';
+        dragGhost.style.left = `${ghostX}px`;
+        dragGhost.style.top = `${ghostY}px`;
+        dragGhost.style.width = `${ghostWidthPx}px`;
+        dragGhost.style.height = `${ghostHeightPx}px`;
+
+        const metersX = (ghostX / pixelsPerMeter).toFixed(1);
+        const metersY = (ghostY / pixelsPerMeter).toFixed(1);
+        if (dragGhostLabel) {
+          dragGhostLabel.textContent = `(${metersX}m, ${metersY}m)`;
+        }
+      }
+    });
+
+    canvasContainer.addEventListener('dragleave', (e: DragEvent) => {
+      // Only remove if leaving canvas container itself
+      if (!canvasContainer.contains(e.relatedTarget as Node)) {
+        canvasContainer.classList.remove('drop-target-active');
+        if (dragGhost) dragGhost.style.display = 'none';
+      }
+    });
+
+    canvasContainer.addEventListener('drop', (e: DragEvent) => {
+      e.preventDefault();
+      canvasContainer.classList.remove('drop-target-active');
+      if (dragGhost) dragGhost.style.display = 'none';
+
+      const type = (e.dataTransfer?.getData('application/x-habitat-template') ||
+        e.dataTransfer?.getData('text/plain')) as ZoneType;
+
+      if (!type || !ZONE_TEMPLATES[type]) {
+        return;
+      }
+
+      const template = ZONE_TEMPLATES[type];
+      const rect = canvasContainer.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      // Drop centered on mouse pointer
+      const targetMetersX = mouseX / pixelsPerMeter - template.width / 2;
+      const targetMetersY = mouseY / pixelsPerMeter - template.length / 2;
+
+      placeTemplateOnCanvas(type, targetMetersX, targetMetersY);
+    });
+  }
+
+  // 4. Existing Select zone & Canvas Move Dragging
   const zoneBoxes = container.querySelectorAll('.canvas-zone-box');
 
   zoneBoxes.forEach((box) => {
@@ -486,7 +828,7 @@ export function renderEditor2DView(container: HTMLElement) {
     });
   });
 
-  // 3. Resize Handle
+  // 5. Resize Handle
   const resizeHandles = container.querySelectorAll('.zone-resize-handle');
   resizeHandles.forEach((handle) => {
     handle.addEventListener('mousedown', (e: Event) => {
@@ -529,14 +871,14 @@ export function renderEditor2DView(container: HTMLElement) {
     });
   });
 
-  // 4. Click canvas background to deselect
+  // 6. Click canvas background to deselect
   canvasContainer?.addEventListener('mousedown', (e) => {
     if (e.target === canvasContainer) {
       appState.selectZone(null);
     }
   });
 
-  // 5. Inspector fields
+  // 7. Inspector fields
   if (selectedZone) {
     const nameInput = container.querySelector('#inspect-zone-name') as HTMLInputElement;
     nameInput?.addEventListener('input', () => {
@@ -587,7 +929,7 @@ export function renderEditor2DView(container: HTMLElement) {
     });
   }
 
-  // 6. Header Actions & Overlays
+  // 8. Header Actions & Overlays
   container.querySelector('#editor-btn-undo')?.addEventListener('click', () => appState.undo());
   container.querySelector('#editor-btn-redo')?.addEventListener('click', () => appState.redo());
 

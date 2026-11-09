@@ -193,7 +193,80 @@ export const ZONE_TEMPLATES: Record<ZoneType, Omit<HabitatZone, 'id' | 'x' | 'y'
     icon: 'wrench',
     notes: 'Avionics cooling loop, 120V DC power distribution bus, tool maintenance bench.',
   },
+  hydroponics: {
+    name: 'Hydroponics Lab',
+    type: 'hydroponics',
+    category: 'science',
+    width: 3.6,
+    length: 2.6,
+    height: 2.4,
+    rotation: 0,
+    noiseEmission: 42,
+    noiseSensitivity: 3,
+    privacyLevel: 'semi-private',
+    occupancy: 2,
+    color: '#22C55E', // Green
+    icon: 'leaf',
+    notes: 'Automated aeroponic vertical racks, circadian UV grow-arrays, closed-loop transpiration recapture, biomass bio-reactor.',
+  },
+  reactor_core: {
+    name: 'Reactor Core',
+    type: 'reactor_core',
+    category: 'utility',
+    width: 3.0,
+    length: 3.0,
+    height: 2.6,
+    rotation: 0,
+    noiseEmission: 82, // High noise & radiation hazard
+    noiseSensitivity: 1,
+    privacyLevel: 'public',
+    occupancy: 1,
+    color: '#A855F7', // Radiant violet
+    icon: 'zap',
+    notes: 'Compact Kilopower fission reactor, MHD power converter, magnetic flux coils, heavy radiation & vibration shielding buffer.',
+  },
+  crew_quarters: {
+    name: 'Crew Quarters',
+    type: 'crew_quarters',
+    category: 'crew',
+    width: 2.4,
+    length: 2.2,
+    height: 2.3,
+    rotation: 0,
+    noiseEmission: 26,
+    noiseSensitivity: 5,
+    privacyLevel: 'private',
+    occupancy: 1,
+    color: '#38BDF8', // Cyan/sky blue
+    icon: 'bed',
+    notes: 'Acoustic isolated sleep cabin, individual environmental controls, personal telemetry display, microgravity sleep tether.',
+  },
+  command_bridge: {
+    name: 'Command Bridge',
+    type: 'command_bridge',
+    category: 'operations',
+    width: 3.6,
+    length: 2.6,
+    height: 2.4,
+    rotation: 0,
+    noiseEmission: 46,
+    noiseSensitivity: 4,
+    privacyLevel: 'semi-private',
+    occupancy: 4,
+    color: '#06B6D4', // Cyan
+    icon: 'terminal',
+    notes: 'Multi-screen flight director console, orbital trajectory tracking, deep space communication uplink, manual docking controls.',
+  },
 };
+
+export const TEMPLATE_CATEGORIES = [
+  { id: 'all', label: 'All Modules' },
+  { id: 'crew', label: 'Crew & Living' },
+  { id: 'science', label: 'Science & Agri' },
+  { id: 'utility', label: 'Power & Utility' },
+  { id: 'operations', label: 'Operations' },
+  { id: 'safety', label: 'Safety & EVA' },
+] as const;
 
 export const MISSION_PRESETS: MissionConfig[] = [
   {

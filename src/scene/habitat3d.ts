@@ -485,6 +485,69 @@ export class Habitat3DViewer {
       const edgeMesh = new THREE.LineSegments(edgeGeo, edgeMat);
       zoneMesh.add(edgeMesh);
 
+      // Distinctive 3D Internal Architecture Props
+      if (z.type === 'reactor_core') {
+        const coreGeo = new THREE.CylinderGeometry(Math.min(w, l) * 0.25, Math.min(w, l) * 0.25, h * 0.82, 24);
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: 0xa855f7,
+          emissive: 0x9333ea,
+          emissiveIntensity: 0.9,
+          roughness: 0.2,
+          metalness: 0.8,
+        });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        zoneMesh.add(coreMesh);
+
+        // Magnetic confinement rings
+        for (let r = -0.3; r <= 0.3; r += 0.3) {
+          const ringGeo = new THREE.TorusGeometry(Math.min(w, l) * 0.32, 0.04, 12, 24);
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x20ddf5 });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI / 2;
+          ringMesh.position.y = r * h;
+          zoneMesh.add(ringMesh);
+        }
+      } else if (z.type === 'hydroponics') {
+        // Dual illuminated aeroponic growth racks
+        const rackGeo = new THREE.BoxGeometry(w * 0.25, h * 0.75, l * 0.7);
+        const rackMat = new THREE.MeshStandardMaterial({
+          color: 0x22c55e,
+          emissive: 0x15803d,
+          emissiveIntensity: 0.65,
+          roughness: 0.4,
+        });
+        const leftRack = new THREE.Mesh(rackGeo, rackMat);
+        leftRack.position.set(-w * 0.28, 0, 0);
+        const rightRack = new THREE.Mesh(rackGeo, rackMat);
+        rightRack.position.set(w * 0.28, 0, 0);
+        zoneMesh.add(leftRack, rightRack);
+      } else if (z.type === 'command_bridge') {
+        // Curved flight control console
+        const consoleGeo = new THREE.CylinderGeometry(w * 0.35, w * 0.35, 0.45, 20, 1, false, 0, Math.PI);
+        const consoleMat = new THREE.MeshStandardMaterial({
+          color: 0x06b6d4,
+          emissive: 0x0891b2,
+          emissiveIntensity: 0.7,
+          roughness: 0.25,
+          metalness: 0.85,
+        });
+        const consoleMesh = new THREE.Mesh(consoleGeo, consoleMat);
+        consoleMesh.rotation.y = Math.PI / 2;
+        consoleMesh.position.set(0, -h * 0.2, 0);
+        zoneMesh.add(consoleMesh);
+      } else if (z.type === 'crew_quarters' || z.type === 'sleeping') {
+        // Sleep berth bunk
+        const berthGeo = new THREE.BoxGeometry(w * 0.5, 0.3, l * 0.75);
+        const berthMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.6,
+          metalness: 0.1,
+        });
+        const berthMesh = new THREE.Mesh(berthGeo, berthMat);
+        berthMesh.position.set(0, -h * 0.3, 0);
+        zoneMesh.add(berthMesh);
+      }
+
       this.zonesGroup.add(zoneMesh);
 
       // Floating 3D Label Sprite

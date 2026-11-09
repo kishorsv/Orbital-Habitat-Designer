@@ -134,10 +134,10 @@ export function detectZoneConflicts(mission: MissionConfig, zones: HabitatZone[]
         continue;
       }
 
-      // Conflict: Exercise adjacent to Sleeping
+      // Conflict: Exercise adjacent to Sleeping / Crew Quarters
       if (
-        ((za.type === 'exercise' && zb.type === 'sleeping') ||
-          (za.type === 'sleeping' && zb.type === 'exercise')) &&
+        ((za.type === 'exercise' && (zb.type === 'sleeping' || zb.type === 'crew_quarters')) ||
+          ((za.type === 'sleeping' || za.type === 'crew_quarters') && zb.type === 'exercise')) &&
         dist < 1.8
       ) {
         conflicts.push({
@@ -154,10 +154,10 @@ export function detectZoneConflicts(mission: MissionConfig, zones: HabitatZone[]
         });
       }
 
-      // Conflict: Life Support (ECLSS) adjacent to Sleeping
+      // Conflict: Life Support (ECLSS) adjacent to Sleeping / Crew Quarters
       if (
-        ((za.type === 'life_support' && zb.type === 'sleeping') ||
-          (za.type === 'sleeping' && zb.type === 'life_support')) &&
+        ((za.type === 'life_support' && (zb.type === 'sleeping' || zb.type === 'crew_quarters')) ||
+          ((za.type === 'sleeping' || za.type === 'crew_quarters') && zb.type === 'life_support')) &&
         dist < 2.0
       ) {
         conflicts.push({
@@ -169,8 +169,49 @@ export function detectZoneConflicts(mission: MissionConfig, zones: HabitatZone[]
           zoneBId: zb.id,
           zoneBName: zb.name,
           distance: Math.round(dist * 10) / 10,
-          message: `Continuous Acoustic Hazard: Life Support pumps (78dB) adjacent to ${za.type === 'sleeping' ? za.name : zb.name}. Violates NASA NC-40 acoustic sleep threshold.`,
+          message: `Continuous Acoustic Hazard: Life Support pumps (78dB) adjacent to ${za.type === 'sleeping' || za.type === 'crew_quarters' ? za.name : zb.name}. Violates NASA NC-40 acoustic sleep threshold.`,
           recommendation: 'Place Life Support near Utilities and separate from crew rest quarters by at least 2.5m.',
+        });
+      }
+
+      // Conflict: Reactor Core proximity to living/sleeping/medical/hydroponics
+      if (
+        (za.type === 'reactor_core' && (zb.type === 'sleeping' || zb.type === 'crew_quarters' || zb.type === 'medical_bay' || zb.type === 'hydroponics')) ||
+        (zb.type === 'reactor_core' && (za.type === 'sleeping' || za.type === 'crew_quarters' || za.type === 'medical_bay' || za.type === 'hydroponics'))
+      ) {
+        if (dist < 2.8) {
+          conflicts.push({
+            id: `hazard_reactor_${za.id}_${zb.id}`,
+            severity: 'critical',
+            type: 'vibration',
+            zoneAId: za.id,
+            zoneAName: za.name,
+            zoneBId: zb.id,
+            zoneBName: zb.name,
+            distance: Math.round(dist * 10) / 10,
+            message: `Radiation & Severe Noise Hazard: Reactor Core (82dB, ionizing flux) is within ${dist.toFixed(1)}m of sensitive habitat zone (${za.type === 'reactor_core' ? zb.name : za.name}).`,
+            recommendation: 'Isolate Reactor Core at the propulsion/utility bulkhead with at least 3.0m of buffer storage or shielding.',
+          });
+        }
+      }
+
+      // Conflict: Hydroponics Lab adjacent to Exercise vibration
+      if (
+        ((za.type === 'exercise' && zb.type === 'hydroponics') ||
+          (za.type === 'hydroponics' && zb.type === 'exercise')) &&
+        dist < 1.4
+      ) {
+        conflicts.push({
+          id: `vib_hydro_exercise_${za.id}_${zb.id}`,
+          severity: 'warning',
+          type: 'vibration',
+          zoneAId: za.id,
+          zoneAName: za.name,
+          zoneBId: zb.id,
+          zoneBName: zb.name,
+          distance: Math.round(dist * 10) / 10,
+          message: `Bio-System Jitter: Exercise treadmill shock loads (${dist.toFixed(1)}m) perturb delicate aeroponic misting nozzles and microgreen root arrays in Hydroponics Lab.`,
+          recommendation: 'Install vibration-damped floor plates or separate Hydroponics from Exercise gym.',
         });
       }
 
@@ -267,11 +308,11 @@ export function performNoiseAnalysis(zones: HabitatZone[]): NoiseAnalysisResult[
     }
 
     const netReceivedDb = Math.round(10 * Math.log10(totalNoisePower) * 10) / 10;
-    // NASA standards: Sleep max 45dB, Lab max 52dB, General 60dB
+    // NASA standards: Sleep max 45dB, Lab/Hydro max 52dB, General 60dB
     let thresholdDb = 60;
-    if (target.type === 'sleeping') thresholdDb = 45;
+    if (target.type === 'sleeping' || target.type === 'crew_quarters') thresholdDb = 45;
     else if (target.type === 'medical_bay') thresholdDb = 48;
-    else if (target.type === 'research_lab' || target.type === 'recreation') thresholdDb = 52;
+    else if (target.type === 'research_lab' || target.type === 'recreation' || target.type === 'hydroponics' || target.type === 'command_bridge') thresholdDb = 52;
 
     results.push({
       zoneId: target.id,
@@ -438,7 +479,7 @@ export function validateHabitat(mission: MissionConfig, zones: HabitatZone[]): V
   const blockedExitsCount = Math.max(0, mission.emergencyExitsCount - exitsCount);
 
   // Mission suitability
-  const sleepQuarters = zones.filter((z) => z.type === 'sleeping');
+  const sleepQuarters = zones.filter((z) => z.type === 'sleeping' || z.type === 'crew_quarters');
   const sleepCapacity = sleepQuarters.reduce((acc, z) => acc + z.occupancy, 0);
   const crewCapacityMet = sleepCapacity >= mission.crewSize;
 
