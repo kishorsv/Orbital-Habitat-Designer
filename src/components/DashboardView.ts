@@ -380,21 +380,13 @@ export function renderDashboardView(container: HTMLElement) {
             <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
               FLEET STATUS
             </span>
-            <span style="
-              font-size: 10px;
-              padding: 2px 7px;
-              border-radius: 9999px;
-              background: rgba(255, 255, 255, 0.06);
-              border: 1px solid rgba(255, 255, 255, 0.12);
-              color: rgba(255, 255, 255, 0.7);
-              font-family: monospace;
-            ">
+            <span id="fleet-active-badge" class="fleet-count-badge" title="Active Fleet: 3 / 5 Ready">
               3/5
             </span>
           </div>
 
-          <!-- Center Wireframe Spacecraft Canvas -->
-          <div style="width: 100%; height: 95px; position: relative; display: flex; align-items: center; justify-content: center;">
+          <!-- Center Wireframe Spacecraft Canvas with 3D Tilt Stage -->
+          <div class="fleet-ship-stage">
             <canvas id="fleet-ship-canvas" style="width: 100%; height: 100%;"></canvas>
           </div>
 
@@ -1360,10 +1352,59 @@ function initFleetWireframeShip(canvasId: string): () => void {
   scene.add(shipGroup);
 
   let frameId: number;
+  let isHovered = false;
+  let targetRotationY = 0;
+  let targetRotationX = 0;
+  let currentRotationY = 0;
+  let currentRotationX = 0;
+
+  const card = document.getElementById('card-fleet-status');
+  const onMouseEnter = () => {
+    isHovered = true;
+    wireMat.color.setHex(0x35d69a); // highlight wireframe in soft green on hover
+    wireMat.opacity = 1.0;
+    engineMat.color.setHex(0x20ddf5);
+  };
+
+  const onMouseLeave = () => {
+    isHovered = false;
+    targetRotationX = 0;
+    targetRotationY = 0;
+    wireMat.color.setHex(0x93c5fd);
+    wireMat.opacity = 0.8;
+    engineMat.color.setHex(0x35d69a);
+  };
+
+  const onMouseMove = (e: MouseEvent) => {
+    if (!card) return;
+    const cardRect = card.getBoundingClientRect();
+    const nx = ((e.clientX - cardRect.left) / cardRect.width) * 2 - 1;
+    const ny = -(((e.clientY - cardRect.top) / cardRect.height) * 2 - 1);
+    targetRotationY = nx * 0.7;
+    targetRotationX = ny * 0.45;
+  };
+
+  if (card) {
+    card.addEventListener('mouseenter', onMouseEnter);
+    card.addEventListener('mouseleave', onMouseLeave);
+    card.addEventListener('mousemove', onMouseMove);
+  }
+
   const animateShip = () => {
     frameId = requestAnimationFrame(animateShip);
-    shipGroup.rotation.y += 0.016;
-    shipGroup.rotation.x = Math.sin(Date.now() * 0.002) * 0.12;
+    const speed = isHovered ? 0.038 : 0.016;
+    shipGroup.rotation.y += speed;
+
+    if (isHovered) {
+      currentRotationX += (targetRotationX - currentRotationX) * 0.08;
+      currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+      shipGroup.rotation.x = currentRotationX + Math.sin(Date.now() * 0.003) * 0.08;
+      shipGroup.rotation.z = -currentRotationY * 0.35;
+    } else {
+      shipGroup.rotation.x = Math.sin(Date.now() * 0.002) * 0.12;
+      shipGroup.rotation.z *= 0.92;
+    }
+
     renderer.render(scene, camera);
   };
 
@@ -1371,6 +1412,11 @@ function initFleetWireframeShip(canvasId: string): () => void {
 
   return () => {
     cancelAnimationFrame(frameId);
+    if (card) {
+      card.removeEventListener('mouseenter', onMouseEnter);
+      card.removeEventListener('mouseleave', onMouseLeave);
+      card.removeEventListener('mousemove', onMouseMove);
+    }
     renderer.dispose();
     bodyGeo.dispose();
     wingGeo.dispose();
