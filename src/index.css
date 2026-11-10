@@ -921,6 +921,19 @@ button[title*="Settings"] {
 }
 
 @media (max-width: 768px) {
+  .nova-navbar-container {
+    margin: 8px 10px 0 10px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .nova-navbar-container nav {
+    order: 3 !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    padding: 4px 8px !important;
+    -webkit-overflow-scrolling: touch;
+  }
   .nova-hero-stage {
     flex-direction: column !important;
     align-items: flex-start !important;
