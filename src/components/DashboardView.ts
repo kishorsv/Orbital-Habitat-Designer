@@ -507,7 +507,7 @@ export function renderDashboardView(container: HTMLElement) {
           </div>
         </div>
 
-        <!-- Card 3: SYSTEM SCAN (Live Radar Scope) -->
+        <!-- Card 3: SYSTEM SCAN (Live Radar Scope with Animated CSS Sweep) -->
         <div id="card-system-scan" class="nova-dash-card" style="
           border-radius: 18px;
           background: rgba(9, 16, 32, 0.75);
@@ -523,8 +523,11 @@ export function renderDashboardView(container: HTMLElement) {
           position: relative;
           overflow: hidden;
         ">
+          <!-- Ambient Card Scanline Aura -->
+          <div class="radar-card-scanline"></div>
+
           <!-- Card Header -->
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
             <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
               SYSTEM SCAN
             </span>
@@ -545,13 +548,37 @@ export function renderDashboardView(container: HTMLElement) {
             </span>
           </div>
 
-          <!-- Animated Radar Scope -->
-          <div style="width: 100%; height: 90px; position: relative; display: flex; align-items: center; justify-content: center;">
-            <canvas id="system-radar-canvas" style="width: 88px; height: 88px;"></canvas>
+          <!-- Animated CSS Radar Scope with Real-Time Rotating Sweep -->
+          <div class="radar-scope-container" style="position: relative; z-index: 2;">
+            <div class="radar-scope">
+              <!-- Concentric Range Rings -->
+              <div class="radar-ring radar-ring-1"></div>
+              <div class="radar-ring radar-ring-2"></div>
+              <div class="radar-ring radar-ring-3"></div>
+
+              <!-- Crosshair Grid Axes -->
+              <div class="radar-crosshair-h"></div>
+              <div class="radar-crosshair-v"></div>
+
+              <!-- Rotating Sweep Beam -->
+              <div class="radar-sweep-beam"></div>
+
+              <!-- Center Origin Dot -->
+              <div class="radar-center-origin"></div>
+
+              <!-- 7 Detected Signal Blips -->
+              <div class="radar-target-blip blip-1" title="Signal Alpha (LEO)"></div>
+              <div class="radar-target-blip blip-2" title="Signal Beta (Geo-Sync)"></div>
+              <div class="radar-target-blip blip-3" title="Signal Gamma (Lunar Trajectory)"></div>
+              <div class="radar-target-blip blip-4" title="Signal Delta (Orbital Hab)"></div>
+              <div class="radar-target-blip blip-5" title="Signal Epsilon (Deep Space)"></div>
+              <div class="radar-target-blip blip-6" title="Signal Zeta (Relay Beacon)"></div>
+              <div class="radar-target-blip blip-7" title="Signal Eta (Kepler Probe)"></div>
+            </div>
           </div>
 
           <!-- Card Footer -->
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
             <div>
               <div style="font-size: 15px; font-weight: 800; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; line-height: 1;">
                 7
