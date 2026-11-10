@@ -1,5 +1,5 @@
-import { appState } from '../state';
-import { showToast } from '../utils/toast';
+import { appState } from '../state.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function renderComparisonView(container: HTMLElement) {
   const state = appState.getState();

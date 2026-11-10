@@ -1,5 +1,5 @@
-import { appState } from '../state';
-import { initLandingSpaceParticles, SpaceParticlesController } from '../scene/spaceParticles3D';
+import { appState } from '../state.ts';
+import { initLandingSpaceParticles, SpaceParticlesController } from '../scene/spaceParticles3D.ts';
 
 export interface GalleryItem {
   id: string;

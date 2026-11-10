@@ -1,5 +1,5 @@
-import { calculateStructuralStress, StructuralStressReport } from '../services/structuralStressEngine';
-import { HabitatZone, MissionConfig } from '../types';
+import { calculateStructuralStress, StructuralStressReport } from '../services/structuralStressEngine.ts';
+import { HabitatZone, MissionConfig } from '../types.ts';
 
 export interface StructuralGaugeCallbacks {
   onToggleStressHeatmap?: (enabled: boolean, report: StructuralStressReport) => void;

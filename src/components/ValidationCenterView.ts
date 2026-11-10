@@ -1,4 +1,4 @@
-import { appState } from '../state';
+import { appState } from '../state.ts';
 
 export function renderValidationCenterView(container: HTMLElement) {
   const state = appState.getState();

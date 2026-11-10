@@ -1,10 +1,10 @@
-import { INITIAL_MISSION, INITIAL_ZONES, MISSION_PRESETS } from './constants';
-import { auth, onAuthStateChanged, User } from './lib/firebase';
-import { apiClient, realtimeSync } from './services/apiClient';
-import { calculateLayoutScore } from './services/scoringEngine';
-import { supabaseService } from './services/supabaseService';
-import { validateHabitat } from './services/validationEngine';
-import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from './types';
+import { INITIAL_MISSION, INITIAL_ZONES, MISSION_PRESETS } from './constants.ts';
+import { auth, onAuthStateChanged, User } from './lib/firebase.ts';
+import { apiClient, realtimeSync } from './services/apiClient.ts';
+import { calculateLayoutScore } from './services/scoringEngine.ts';
+import { supabaseService } from './services/supabaseService.ts';
+import { validateHabitat } from './services/validationEngine.ts';
+import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from './types.ts';
 
 export type AppViewTab =
   | 'landing'

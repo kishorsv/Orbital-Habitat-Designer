@@ -1,7 +1,7 @@
-import { apiClient } from '../services/apiClient';
-import { exportHabitatAsJson, openPrintableReport } from '../services/pdfReportGenerator';
-import { appState } from '../state';
-import { showToast } from '../utils/toast';
+import { apiClient } from '../services/apiClient.ts';
+import { exportHabitatAsJson, openPrintableReport } from '../services/pdfReportGenerator.ts';
+import { appState } from '../state.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function renderReportsView(container: HTMLElement) {
   const state = appState.getState();

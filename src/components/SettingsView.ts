@@ -1,6 +1,6 @@
-import { INITIAL_MISSION, INITIAL_ZONES } from '../constants';
-import { appState } from '../state';
-import { showToast } from '../utils/toast';
+import { INITIAL_MISSION, INITIAL_ZONES } from '../constants.ts';
+import { appState } from '../state.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function renderSettingsView(container: HTMLElement) {
   const state = appState.getState();

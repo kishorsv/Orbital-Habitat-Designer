@@ -1,6 +1,6 @@
-import { MISSION_PRESETS } from '../constants';
-import { appState } from '../state';
-import { HabitatGeometryType, MissionType } from '../types';
+import { MISSION_PRESETS } from '../constants.ts';
+import { appState } from '../state.ts';
+import { HabitatGeometryType, MissionType } from '../types.ts';
 
 export function renderMissionConfigView(container: HTMLElement) {
   const state = appState.getState();

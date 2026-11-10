@@ -1,7 +1,7 @@
-import { ZONE_TEMPLATES, TEMPLATE_CATEGORIES } from '../constants';
-import { appState } from '../state';
-import { HabitatZone, ZoneType } from '../types';
-import { showToast } from '../utils/toast';
+import { ZONE_TEMPLATES, TEMPLATE_CATEGORIES } from '../constants.ts';
+import { appState } from '../state.ts';
+import { HabitatZone, ZoneType } from '../types.ts';
+import { showToast } from '../utils/toast.ts';
 
 // Module-level UI filter state preserved across renders
 let activeCategoryFilter = 'all';

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { HabitatZone, MissionConfig } from '../types';
-import { StructuralStressReport } from '../services/structuralStressEngine';
+import { HabitatZone, MissionConfig } from '../types.ts';
+import { StructuralStressReport } from '../services/structuralStressEngine.ts';
 
 export class Habitat3DViewer {
   container: HTMLElement;

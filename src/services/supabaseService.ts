@@ -1,5 +1,5 @@
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from '../types';
+import { isSupabaseConfigured, supabase } from '../lib/supabase.ts';
+import { HabitatZone, LayoutScore, MissionConfig, SavedHabitatDesign, ValidationSummary } from '../types.ts';
 
 export interface SupabaseAuthResult {
   user: any | null;

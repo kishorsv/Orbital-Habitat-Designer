@@ -1,7 +1,7 @@
-import { auth, googleAuthProvider, signInWithPopup, signOut } from '../lib/firebase';
-import { supabaseService } from '../services/supabaseService';
-import { appState, AppViewTab } from '../state';
-import { showToast } from '../utils/toast';
+import { auth, googleAuthProvider, signInWithPopup, signOut } from '../lib/firebase.ts';
+import { supabaseService } from '../services/supabaseService.ts';
+import { appState, AppViewTab } from '../state.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function renderNavbar(container: HTMLElement) {
   const state = appState.getState();

@@ -1,4 +1,4 @@
-import { HabitatZone, MissionConfig, ZoneType } from './types';
+import { HabitatZone, MissionConfig, ZoneType } from './types.ts';
 
 export const ZONE_TEMPLATES: Record<ZoneType, Omit<HabitatZone, 'id' | 'x' | 'y'>> = {
   sleeping: {

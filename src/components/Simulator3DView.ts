@@ -1,6 +1,6 @@
-import { Habitat3DViewer } from '../scene/habitat3d';
-import { appState } from '../state';
-import { StructuralIntegrityGauge } from './StructuralIntegrityGauge';
+import { Habitat3DViewer } from '../scene/habitat3d.ts';
+import { appState } from '../state.ts';
+import { StructuralIntegrityGauge } from './StructuralIntegrityGauge.ts';
 
 export function renderSimulator3DView(container: HTMLElement) {
   const state = appState.getState();

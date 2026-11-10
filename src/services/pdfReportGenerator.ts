@@ -1,5 +1,5 @@
-import { HabitatZone, LayoutScore, MissionConfig, ValidationSummary } from '../types';
-import { showToast } from '../utils/toast';
+import { HabitatZone, LayoutScore, MissionConfig, ValidationSummary } from '../types.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function exportHabitatAsJson(
   mission: MissionConfig,

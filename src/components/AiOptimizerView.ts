@@ -1,7 +1,7 @@
-import { generateOptimizedLayout, queryGeminiArchitect } from '../services/optimizerEngine';
-import { appState } from '../state';
-import { OptimizedLayoutProposal } from '../types';
-import { showToast } from '../utils/toast';
+import { generateOptimizedLayout, queryGeminiArchitect } from '../services/optimizerEngine.ts';
+import { appState } from '../state.ts';
+import { OptimizedLayoutProposal } from '../types.ts';
+import { showToast } from '../utils/toast.ts';
 
 export function renderAiOptimizerView(container: HTMLElement) {
   const state = appState.getState();

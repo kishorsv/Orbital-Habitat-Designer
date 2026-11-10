@@ -228,8 +228,8 @@ Format your answer with concise markdown headings and bullet points.`;
       mission,
       zones,
     });
-    if (res?.analysis) {
-      return res.analysis;
+    if (res?.reply || res?.analysis) {
+      return res.reply || res.analysis;
     }
   } catch (e) {
     console.warn('Server-side AI route notice, checking fallback:', e);
