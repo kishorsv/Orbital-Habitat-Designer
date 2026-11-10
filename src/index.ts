@@ -168,6 +168,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const options = new xb.Options();
     options.setAppTitle('Orbital Habitat Designer');
     options.setAppDescription('AI-powered space habitat planning and 3D simulation platform.');
+    if (options.simulator && options.simulator.instructions) {
+      options.simulator.instructions.enabled = false;
+    }
     xb.add(new OrbitalStationXRScript());
     xb.init(options);
   } catch (err) {

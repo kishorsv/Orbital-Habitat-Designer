@@ -1,435 +1,1471 @@
+import * as THREE from 'three';
 import { appState } from '../state';
+import { showToast } from '../utils/toast';
 
 export function renderDashboardView(container: HTMLElement) {
   const state = appState.getState();
   const { mission, zones, validationSummary, layoutScore } = state;
 
   container.innerHTML = `
-    <div style="display: flex; flex-direction: column; gap: 16px; padding: 14px 16px; max-width: 1400px; margin: 0 auto; width: 100%;">
+    <div class="nova-dashboard-root" style="
+      position: relative;
+      width: 100%;
+      padding: 4px 18px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-sizing: border-box;
+      max-width: 1680px;
+      margin: 0 auto;
+    ">
       
-      <!-- Top Mission Control Header -->
-      <div class="glass-panel" style="padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; border-left: 4px solid var(--cyan);">
-        <div>
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 18px;">🛰</span>
-              <h1 class="font-heading" style="margin: 0; font-size: 22px; font-weight: 800; color: #F5F8FF; letter-spacing: -0.3px;">
-                ${mission.name}
-              </h1>
+      <!-- Outer Futuristic Frame & Hero Stage (Matching Screenshot) -->
+      <section class="nova-hero-stage" style="
+        position: relative;
+        width: 100%;
+        height: 410px;
+        min-height: 410px;
+        border-radius: 24px;
+        background: radial-gradient(circle at 62% 45%, rgba(13, 27, 54, 0.35) 0%, rgba(2, 6, 17, 0.98) 80%), #030712;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.85), 0 20px 50px rgba(0, 0, 0, 0.7);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 38px;
+        box-sizing: border-box;
+      ">
+        
+        <!-- Interactive 3D WebGL Globe Canvas Container -->
+        <div id="hero-planet-canvas-container" style="
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: auto;
+          z-index: 1;
+        ">
+          <canvas id="hero-planet-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+        </div>
+
+        <!-- Left Audio / Frequency Pill (Matching far-left indicator in reference) -->
+        <div style="
+          position: absolute;
+          left: 18px;
+          top: 50%;
+          transform: translateY(-50%);
+          z-index: 10;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+        ">
+          <div style="
+            width: 1px;
+            height: 32px;
+            background: linear-gradient(180deg, transparent, rgba(255,255,255,0.25), transparent);
+          "></div>
+          <button id="hero-btn-audio-toggle" title="Atmospheric Audio Frequency" style="
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+          ">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </button>
+          <div style="
+            writing-mode: vertical-lr;
+            transform: rotate(180deg);
+            font-size: 8px;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.3);
+            font-family: monospace;
+          ">
+            ECI-492
+          </div>
+        </div>
+
+        <!-- Left Headline & Content Block -->
+        <div style="
+          position: relative;
+          z-index: 5;
+          max-width: 500px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          pointer-events: none;
+        ">
+          <!-- System Status Badge -->
+          <div style="pointer-events: auto;">
+            <div style="
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+              padding: 4px 12px;
+              border-radius: 9999px;
+              background: rgba(15, 23, 42, 0.65);
+              backdrop-filter: blur(16px);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              font-size: 10px;
+              font-family: 'JetBrains Mono', monospace;
+              letter-spacing: 1px;
+              color: rgba(255, 255, 255, 0.8);
+            ">
+              <span style="
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #35D69A;
+                box-shadow: 0 0 10px #35D69A;
+                display: inline-block;
+              "></span>
+              <span>SYSTEM STATUS</span>
+              <span style="color: rgba(255, 255, 255, 0.3);">•</span>
+              <span style="color: #35D69A; font-weight: 600;">NOMINAL</span>
             </div>
-            <span class="badge-status badge-online">TELEMETRY NOMINAL</span>
-            <span style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(40,123,255,0.2); border: 1px solid rgba(40,123,255,0.5); color: #20DDF5; font-family: monospace;">
-              SIMULATED AEROSPACE TELEMETRY
+          </div>
+
+          <!-- Hero Headline -->
+          <div style="
+            font-family: 'Space Grotesk', -apple-system, sans-serif;
+            font-weight: 800;
+            font-size: clamp(40px, 4.4vw, 58px);
+            line-height: 1.0;
+            letter-spacing: -0.5px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+          ">
+            <div>EXPLORE.</div>
+            <div>DISCOVER.</div>
+            <div style="color: #35D69A; text-shadow: 0 0 32px rgba(53, 214, 154, 0.45);">
+              BUILD.
+            </div>
+          </div>
+
+          <!-- Subtitle -->
+          <p style="
+            font-size: 14px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.65);
+            margin: 0;
+            font-weight: 400;
+            max-width: 420px;
+          ">
+            Design intelligent habitats. Explore new worlds. Build humanity's future beyond Earth.
+          </p>
+
+          <!-- Action CTA Buttons -->
+          <div style="
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 4px;
+            pointer-events: auto;
+          ">
+            <button id="hero-btn-launch-mission" style="
+              padding: 10px 24px;
+              border-radius: 9999px;
+              background: #FFFFFF;
+              border: 1px solid #FFFFFF;
+              color: #050914;
+              font-family: 'Inter', sans-serif;
+              font-size: 12px;
+              font-weight: 700;
+              letter-spacing: 0.5px;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              cursor: pointer;
+              transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+              box-shadow: 0 4px 18px rgba(255, 255, 255, 0.25);
+            ">
+              <span>LAUNCH MISSION</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </button>
+
+            <button id="hero-btn-explore-habitats" style="
+              padding: 10px 22px;
+              border-radius: 9999px;
+              background: rgba(15, 23, 42, 0.6);
+              backdrop-filter: blur(16px);
+              border: 1px solid rgba(255, 255, 255, 0.18);
+              color: #FFFFFF;
+              font-family: 'Inter', sans-serif;
+              font-size: 12px;
+              font-weight: 600;
+              letter-spacing: 0.5px;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              cursor: pointer;
+              transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            ">
+              <span>EXPLORE HABITATS</span>
+              <span style="color: #20DDF5;">✦</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating HUD Target Indicator Box (Near Planet) -->
+        <div id="hero-hud-target-indicator" style="
+          position: absolute;
+          right: 22%;
+          top: 20%;
+          z-index: 5;
+          pointer-events: none;
+          display: flex;
+          align-items: flex-start;
+        ">
+          <!-- Target Bracket Reticle -->
+          <div style="
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: rgba(5, 11, 24, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          ">
+            <span style="font-size: 8px; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); font-family: monospace;">TARGET</span>
+            <span style="font-size: 13px; font-weight: 700; color: #FFFFFF; letter-spacing: 0.5px; font-family: 'Space Grotesk', sans-serif;">
+              KEPLER-186F
+            </span>
+            <span style="font-size: 9px; color: #20DDF5; font-family: monospace;">
+              DISTANCE 492.1 LY
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Side Statistics Strip (Matching reference screenshot) -->
+        <div style="
+          position: relative;
+          z-index: 5;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          text-align: right;
+          pointer-events: auto;
+          padding-left: 20px;
+        ">
+          <!-- Metric 1: Active Missions -->
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <div style="
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-bottom: 2px;
+            ">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 800; color: #FFFFFF; line-height: 1;">
+              07
+            </div>
+            <div style="font-size: 8px; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase;">
+              ACTIVE MISSIONS
+            </div>
+          </div>
+
+          <!-- Metric 2: Habitats Designed -->
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <div style="
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-bottom: 2px;
+            ">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+              </svg>
+            </div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 800; color: #FFFFFF; line-height: 1;">
+              23
+            </div>
+            <div style="font-size: 8px; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase;">
+              HABITATS DESIGNED
+            </div>
+          </div>
+
+          <!-- Metric 3: Planets Explored -->
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <div style="
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-bottom: 2px;
+            ">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="3.6" y1="9" x2="20.4" y2="9"></line>
+                <line x1="3.6" y1="15" x2="20.4" y2="15"></line>
+              </svg>
+            </div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 800; color: #FFFFFF; line-height: 1;">
+              14
+            </div>
+            <div style="font-size: 8px; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase;">
+              PLANETS EXPLORED
+            </div>
+          </div>
+
+          <!-- Metric 4: Resources Analyzed -->
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <div style="
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              margin-bottom: 2px;
+            ">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                <line x1="4" y1="22" x2="4" y2="15"></line>
+              </svg>
+            </div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 800; color: #FFFFFF; line-height: 1;">
+              100%
+            </div>
+            <div style="font-size: 8px; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase;">
+              RESOURCES ANALYZED
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Dashboard Row: 4 Cards + 1 Edge Peek Card (Matching screenshot) -->
+      <section style="
+        display: grid;
+        grid-template-columns: repeat(4, 1fr) 120px;
+        gap: 14px;
+        width: 100%;
+        box-sizing: border-box;
+      ">
+        
+        <!-- Card 1: FLEET STATUS (Wireframe 3D Spacecraft) -->
+        <div id="card-fleet-status" class="nova-dash-card" style="
+          border-radius: 18px;
+          background: rgba(9, 16, 32, 0.75);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          height: 195px;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        ">
+          <!-- Card Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
+              FLEET STATUS
+            </span>
+            <span style="
+              font-size: 10px;
+              padding: 2px 7px;
+              border-radius: 9999px;
+              background: rgba(255, 255, 255, 0.06);
+              border: 1px solid rgba(255, 255, 255, 0.12);
+              color: rgba(255, 255, 255, 0.7);
+              font-family: monospace;
+            ">
+              3/5
             </span>
           </div>
 
-          <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <span>CREW COMPLEMENT: <strong style="color: #fff;">${mission.crewSize} Astronauts</strong></span>
-            <span>•</span>
-            <span>FLIGHT DURATION: <strong style="color: #fff;">${mission.durationDays} Days</strong></span>
-            <span>•</span>
-            <span>HULL GEOMETRY: <strong style="color: #fff;">${mission.geometry.toUpperCase()} (${mission.length}m × ${mission.width}m)</strong></span>
-            <span>•</span>
-            <span>PRESSURIZED VOLUME: <strong style="color: #20DDF5;">${validationSummary.volume.totalInternalVolume} m³</strong></span>
+          <!-- Center Wireframe Spacecraft Canvas -->
+          <div style="width: 100%; height: 95px; position: relative; display: flex; align-items: center; justify-content: center;">
+            <canvas id="fleet-ship-canvas" style="width: 100%; height: 100%;"></canvas>
           </div>
-        </div>
 
-        <!-- Quick Launch Actions -->
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <button id="dash-btn-open-editor" class="btn-aerospace">
-            <span>◫ 2D Habitat Editor</span>
-          </button>
-          <button id="dash-btn-open-sim" class="btn-secondary">
-            <span>🌐 3D Simulator</span>
-          </button>
-          <button id="dash-btn-open-optimizer" class="btn-secondary">
-            <span>✨ AI Optimizer</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Main Mission Control Grid: Left Operations Screen, Center Telemetry, Right Subsystems -->
-      <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start;">
-        
-        <!-- Left: Live Visual Orbit & Satellite Telemetry Console -->
-        <div class="glass-panel" style="padding: 18px; display: flex; flex-direction: column; gap: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(40,123,255,0.25); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 14px;">📡</span>
-              <span style="font-size: 13px; font-weight: 700; color: #20DDF5; text-transform: uppercase;">
-                ORBITAL FLIGHT OPERATIONS & TELEMETRY
+          <!-- Card Footer -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+              <div>
+                <div style="font-size: 12px; font-weight: 700; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif;">
+                  NSS VOYAGER
+                </div>
+                <div style="font-size: 9px; color: #35D69A; display: flex; align-items: center; gap: 4px; font-family: monospace;">
+                  <span style="width: 4px; height: 4px; border-radius: 50%; background: #35D69A; display: inline-block;"></span>
+                  READY
+                </div>
+              </div>
+              <span style="font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.6); font-family: monospace;">
+                82%
               </span>
             </div>
-            
-            <!-- Console View Tabs -->
-            <div style="display: flex; gap: 6px;">
-              <button id="console-view-orbittrack" class="btn-secondary" style="padding: 4px 10px; font-size: 10px; font-family: monospace; border-color: #20DDF5; color: #20DDF5;">
-                ORBITTRACK
-              </button>
-              <button id="console-view-twin" class="btn-secondary" style="padding: 4px 10px; font-size: 10px; font-family: monospace;">
-                DIGITAL TWIN
-              </button>
-              <button id="console-view-bridge" class="btn-secondary" style="padding: 4px 10px; font-size: 10px; font-family: monospace;">
-                HOLO BRIDGE
-              </button>
-            </div>
-          </div>
-
-          <!-- Embedded Console Display with Live Image Reference -->
-          <div style="position: relative; border-radius: 10px; overflow: hidden; border: 1px solid rgba(40,123,255,0.35); box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
-            <img 
-              id="active-console-img"
-              src="/assets/spaces/orbittrack_console.png" 
-              alt="OrbitTrack Satellite Operations Console" 
-              style="width: 100%; height: auto; max-height: 440px; object-fit: cover; display: block; transition: opacity 0.3s ease;"
-              onerror="this.onerror=null;this.src='/public/assets/aistudio/image_fee115c7.png';"
-            />
-            <div style="position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, transparent 0%, rgba(5,9,20,0.92) 100%); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px;">
-              <span style="color: #20DDF5; font-family: monospace; font-size: 11px;">GROUND TRACK: Lat 12.634° N, Lon 45.218° E (Hartebeesthoek Station)</span>
-              <span class="badge-status badge-online" style="font-size: 10px; white-space: nowrap;">S-BAND DOWNLINK LOCKED</span>
-            </div>
-          </div>
-
-          <!-- Mission Status Progress Bar -->
-          <div style="padding: 12px 16px; background: rgba(13,29,56,0.85); border: 1px solid rgba(40,123,255,0.25); border-radius: 8px;">
-            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
-              MISSION FLIGHT SEQUENCE
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--success-green);"></span>
-                <span style="color: #fff; font-weight: 600;">1. Acquisition</span>
-                <span style="color: var(--text-muted); font-size: 10px;">(08:12)</span>
-              </div>
-              <span style="color: rgba(132,147,168,0.4);">──</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--success-green);"></span>
-                <span style="color: #fff; font-weight: 600;">2. Tracking</span>
-                <span style="color: var(--text-muted); font-size: 10px;">(08:15)</span>
-              </div>
-              <span style="color: rgba(132,147,168,0.4);">──</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: #20DDF5;"></span>
-                <span style="color: #20DDF5; font-weight: 700;">3. Habitat Active</span>
-                <span style="color: #20DDF5; font-size: 10px;">(In Orbit)</span>
-              </div>
-              <span style="color: rgba(132,147,168,0.4);">──</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: rgba(132,147,168,0.4);"></span>
-                <span style="color: var(--text-muted);">4. Downlink</span>
-                <span style="color: var(--text-muted); font-size: 10px;">(08:32)</span>
-              </div>
+            <!-- Battery / Propulsion Bar -->
+            <div style="width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden;">
+              <div style="width: 82%; height: 100%; background: linear-gradient(90deg, #35D69A, #20DDF5); border-radius: 2px;"></div>
             </div>
           </div>
         </div>
 
-        <!-- Right: Subsystems, Flight Score & Volumetrics -->
-        <div style="display: flex; flex-direction: column; gap: 16px;">
-          
-          <!-- Card: Flight Readiness Score -->
-          <div class="glass-panel" style="padding: 18px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(40,123,255,0.25); padding-bottom: 8px; margin-bottom: 14px;">
-              <div style="font-size: 13px; font-weight: 700; color: #20DDF5; text-transform: uppercase;">
-                NASA-STD-3001 FLIGHT SCORE
+        <!-- Card 2: NEXT MISSION (Planetary Landscape Preview) -->
+        <div id="card-next-mission" class="nova-dash-card" style="
+          border-radius: 18px;
+          background: rgba(9, 16, 32, 0.75);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          height: 195px;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        ">
+          <!-- Card Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
+              NEXT MISSION
+            </span>
+            <span style="
+              font-size: 10px;
+              padding: 2px 7px;
+              border-radius: 9999px;
+              background: rgba(255, 255, 255, 0.06);
+              border: 1px solid rgba(255, 255, 255, 0.12);
+              color: rgba(255, 255, 255, 0.7);
+              font-family: monospace;
+            ">
+              ETA 2D 14H
+            </span>
+          </div>
+
+          <!-- Background/Center Landscape Image -->
+          <div style="
+            position: absolute;
+            top: 36px;
+            left: 10px;
+            right: 10px;
+            bottom: 48px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+          ">
+            <img
+              src="/assets/spaces/kepler_landscape.jpg"
+              alt="Kepler-186f Surface Vista"
+              style="width: 100%; height: 100%; object-fit: cover; display: block;"
+            />
+            <div style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, rgba(5,9,20,0.85) 100%);"></div>
+          </div>
+
+          <!-- Card Footer -->
+          <div style="position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 3px; height: 12px; background: #35D69A; border-radius: 2px;"></span>
+                <span style="font-size: 12px; font-weight: 700; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif;">
+                  KEPLER-186F
+                </span>
               </div>
-              <span style="font-size: 11px; color: var(--text-muted); font-family: monospace;">READINESS INDEX</span>
+              <div style="font-size: 9px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; margin-left: 9px; margin-top: 1px;">
+                SURVEY MISSION
+              </div>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: center; gap: 20px;">
-              <!-- Score Gauge -->
-              <div style="position: relative; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;">
-                <svg width="100" height="100" class="score-circle-svg">
-                  <circle cx="50" cy="50" r="42" stroke="rgba(13,29,56,0.9)" stroke-width="9" fill="none" />
-                  <circle 
-                    cx="50" 
-                    cy="50" 
-                    r="42" 
-                    stroke="${layoutScore.totalScore >= 80 ? 'var(--success-green)' : layoutScore.totalScore >= 60 ? 'var(--warning-orange)' : 'var(--critical-red)'}" 
-                    stroke-width="9" 
-                    stroke-linecap="round"
-                    stroke-dasharray="264" 
-                    stroke-dashoffset="${264 - (264 * layoutScore.totalScore) / 100}" 
-                    fill="none" 
-                    class="score-circle-bar"
-                  />
-                </svg>
-                <div style="position: absolute; text-align: center;">
-                  <div style="font-size: 26px; font-weight: 800; color: #fff; font-family: 'JetBrains Mono', monospace; line-height: 1;">
-                    ${layoutScore.totalScore}
-                  </div>
-                  <div style="font-size: 9px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-top: 2px;">
-                    / 100
-                  </div>
-                </div>
-              </div>
+            <!-- Action Arrow Button -->
+            <div style="
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.1);
+              border: 1px solid rgba(255, 255, 255, 0.15);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: #FFFFFF;
+            ">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
 
-              <!-- Sub-scores -->
-              <div style="display: flex; flex-direction: column; gap: 6px; font-size: 11px; flex: 1;">
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: var(--text-muted);">Emergency Egress:</span>
-                  <strong style="color: #F5F8FF;">${layoutScore.breakdown.emergencyAccessibility.score}%</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: var(--text-muted);">Zone Compatibility:</span>
-                  <strong style="color: #F5F8FF;">${layoutScore.breakdown.zoneCompatibility.score}%</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: var(--text-muted);">Volume Efficiency:</span>
-                  <strong style="color: #F5F8FF;">${layoutScore.breakdown.volumeEfficiency.score}%</strong>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: var(--text-muted);">Noise Management:</span>
-                  <strong style="color: #F5F8FF;">${layoutScore.breakdown.noiseManagement.score}%</strong>
-                </div>
+        <!-- Card 3: SYSTEM SCAN (Live Radar Scope) -->
+        <div id="card-system-scan" class="nova-dash-card" style="
+          border-radius: 18px;
+          background: rgba(9, 16, 32, 0.75);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          height: 195px;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        ">
+          <!-- Card Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
+              SYSTEM SCAN
+            </span>
+            <span style="
+              font-size: 10px;
+              padding: 2px 7px;
+              border-radius: 9999px;
+              background: rgba(53, 214, 154, 0.12);
+              border: 1px solid rgba(53, 214, 154, 0.3);
+              color: #35D69A;
+              font-family: monospace;
+              display: flex;
+              align-items: center;
+              gap: 4px;
+            ">
+              <span style="width: 4px; height: 4px; border-radius: 50%; background: #35D69A; animation: pulseGlow 1.5s infinite;"></span>
+              LIVE
+            </span>
+          </div>
+
+          <!-- Animated Radar Scope -->
+          <div style="width: 100%; height: 90px; position: relative; display: flex; align-items: center; justify-content: center;">
+            <canvas id="system-radar-canvas" style="width: 88px; height: 88px;"></canvas>
+          </div>
+
+          <!-- Card Footer -->
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 15px; font-weight: 800; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; line-height: 1;">
+                7
+              </div>
+              <div style="font-size: 8px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 0.5px;">
+                SIGNALS DETECTED
               </div>
             </div>
 
-            <div style="margin-top: 14px; padding: 10px; border-radius: 8px; background: rgba(5,9,20,0.85); border: 1px solid rgba(40,123,255,0.25); font-size: 11px;">
-              <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                <span style="color: var(--text-muted);">Critical Safety Conflicts:</span>
-                <strong style="color: ${validationSummary.criticalConflictsCount > 0 ? 'var(--critical-red)' : 'var(--success-green)'};">
-                  ${validationSummary.criticalConflictsCount}
-                </strong>
+            <button id="radar-btn-view" style="
+              padding: 3px 9px;
+              border-radius: 9999px;
+              background: rgba(255, 255, 255, 0.08);
+              border: 1px solid rgba(255, 255, 255, 0.15);
+              color: #FFFFFF;
+              font-size: 10px;
+              font-weight: 600;
+              display: flex;
+              align-items: center;
+              gap: 4px;
+              cursor: pointer;
+            ">
+              <span>VIEW</span>
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 4: MISSION TIMELINE -->
+        <div id="card-mission-timeline" class="nova-dash-card" style="
+          border-radius: 18px;
+          background: rgba(9, 16, 32, 0.75);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          height: 195px;
+          cursor: pointer;
+          transition: all 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        ">
+          <!-- Card Header -->
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: rgba(255, 255, 255, 0.85); text-transform: uppercase;">
+              MISSION TIMELINE
+            </span>
+            <span style="
+              font-size: 10px;
+              padding: 2px 7px;
+              border-radius: 9999px;
+              background: rgba(255, 255, 255, 0.06);
+              border: 1px solid rgba(255, 255, 255, 0.12);
+              color: rgba(255, 255, 255, 0.7);
+              font-family: monospace;
+            ">
+              UPCOMING
+            </span>
+          </div>
+
+          <!-- Stepper Checklist with vertical connector line -->
+          <div style="
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            position: relative;
+            margin: 2px 0;
+            padding-left: 14px;
+          ">
+            <!-- Glowing vertical line -->
+            <div style="
+              position: absolute;
+              left: 3px;
+              top: 5px;
+              bottom: 5px;
+              width: 1px;
+              background: linear-gradient(180deg, #35D69A 0%, #35D69A 45%, rgba(255,255,255,0.15) 100%);
+            "></div>
+
+            <!-- Step 1: Engine Calibration (Complete) -->
+            <div style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+              <span style="position: absolute; left: -14px; width: 8px; height: 8px; border-radius: 50%; background: #35D69A; box-shadow: 0 0 6px #35D69A;"></span>
+              <span style="font-size: 10px; color: rgba(255, 255, 255, 0.9); font-weight: 500;">Engine Calibration</span>
+              <span style="font-size: 8px; color: #35D69A; font-family: monospace; font-weight: 600;">COMPLETE</span>
+            </div>
+
+            <!-- Step 2: Gravity Assist (In Progress) -->
+            <div style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+              <span style="position: absolute; left: -14px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #35D69A; background: #050914;"></span>
+              <div>
+                <span style="font-size: 10px; color: #FFFFFF; font-weight: 600;">Gravity Assist</span>
+                <div style="font-size: 7px; color: rgba(255,255,255,0.4); font-family: monospace;">IN PROGRESS</div>
+              </div>
+              <span style="font-size: 8px; color: rgba(255, 255, 255, 0.7); font-family: monospace;">16:40</span>
+            </div>
+
+            <!-- Step 3: Arrival Kepler-186f (Active highlight button) -->
+            <div style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 4px 6px;
+              background: rgba(255, 255, 255, 0.05);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              border-radius: 6px;
+              position: relative;
+            ">
+              <span style="position: absolute; left: -14px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2);"></span>
+              <div style="font-size: 9px; color: #FFFFFF; font-weight: 600;">
+                Arrival: Kepler-186f
+                <div style="font-size: 7px; color: #20DDF5; font-family: monospace;">ETA 2D 14H</div>
+              </div>
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+
+            <!-- Step 4: Surface Survey (Upcoming) -->
+            <div style="display: flex; justify-content: space-between; align-items: center; position: relative;">
+              <span style="position: absolute; left: -14px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.15);"></span>
+              <span style="font-size: 9px; color: rgba(255, 255, 255, 0.4);">Surface Survey</span>
+              <span style="font-size: 7px; color: rgba(255, 255, 255, 0.3); font-family: monospace;">PENDING</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Far Right Peek Card: SCROLL TO EXPLORE (Matching screenshot) -->
+        <div id="card-scroll-peek" style="
+          border-radius: 18px;
+          background: rgba(9, 16, 32, 0.75);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          position: relative;
+          overflow: hidden;
+          height: 195px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: flex-end;
+          padding: 12px 6px;
+          box-sizing: border-box;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        ">
+          <!-- Asteroids Vista Background -->
+          <img
+            src="/assets/spaces/orbital_asteroid_peek.jpg"
+            alt="Orbital Asteroid View"
+            style="
+              position: absolute;
+              inset: 0;
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+              opacity: 0.65;
+            "
+          />
+          <div style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, rgba(5,9,20,0.92) 100%);"></div>
+
+          <!-- Bottom Prompt -->
+          <div style="position: relative; z-index: 2; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+            <span style="
+              font-size: 9px;
+              font-weight: 700;
+              letter-spacing: 1.2px;
+              color: #FFFFFF;
+              text-transform: uppercase;
+              line-height: 1.2;
+            ">
+              SCROLL TO<br/>EXPLORE
+            </span>
+            <div style="
+              width: 22px;
+              height: 22px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.15);
+              border: 1px solid rgba(255, 255, 255, 0.2);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: #FFFFFF;
+              animation: bounceDown 2s infinite;
+            ">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extended Habitat Systems & Database Registry Section (Maintained from existing app) -->
+      <section id="extended-habitat-systems" style="
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 6px;
+      ">
+        <!-- Section Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="
+              margin: 0;
+              font-family: 'Space Grotesk', sans-serif;
+              font-size: 18px;
+              font-weight: 700;
+              color: #FFFFFF;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+            ">
+              <span>ORBITAL HABITAT ARCHITECTURE & TELEMETRY</span>
+              <span style="
+                font-size: 10px;
+                padding: 2px 7px;
+                border-radius: 4px;
+                background: rgba(53, 214, 154, 0.15);
+                border: 1px solid rgba(53, 214, 154, 0.4);
+                color: #35D69A;
+                font-family: monospace;
+              ">
+                NASA-STD-3001 COMPLIANT
+              </span>
+            </h2>
+            <p style="margin: 3px 0 0 0; font-size: 11px; color: rgba(255, 255, 255, 0.5);">
+              Active pressurized vessel: <strong>${mission.name}</strong> (${mission.geometry.toUpperCase()} • ${mission.crewSize} Crew • ${validationSummary.volume.totalInternalVolume} m³)
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button id="ext-btn-open-editor" class="btn-aerospace" style="padding: 6px 14px; font-size: 11px;">
+              <span>◫ Open Habitat Studio</span>
+            </button>
+            <button id="ext-btn-open-sim" class="btn-secondary" style="padding: 6px 14px; font-size: 11px;">
+              <span>🌐 3D Orbital Simulator</span>
+            </button>
+            <button id="ext-btn-save-db" class="btn-secondary" style="padding: 6px 14px; font-size: 11px;">
+              <span>💾 Save to Database</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Column Diagnostic Summary -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px;">
+          <!-- Col 1: Volumetrics & Crew Readiness -->
+          <div class="glass-panel" style="padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+              <span style="font-size: 11px; font-weight: 700; color: #20DDF5; text-transform: uppercase;">
+                VOLUMETRIC METRICS
+              </span>
+              <span style="font-size: 10px; font-family: monospace; color: rgba(255,255,255,0.5);">NET HABITABILITY</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-family: monospace; font-size: 11px;">
+              <div>
+                <div style="color: rgba(255,255,255,0.4); font-size: 9px;">INTERNAL VOL</div>
+                <div style="font-size: 15px; font-weight: 700; color: #FFFFFF;">${validationSummary.volume.totalInternalVolume} m³</div>
+              </div>
+              <div>
+                <div style="color: rgba(255,255,255,0.4); font-size: 9px;">VOL / CREW</div>
+                <div style="font-size: 15px; font-weight: 700; color: ${validationSummary.volume.volumePerCrew >= 25 ? '#35D69A' : '#FFAA42'};">
+                  ${validationSummary.volume.volumePerCrew} m³
+                </div>
+              </div>
+              <div>
+                <div style="color: rgba(255,255,255,0.4); font-size: 9px;">INSTALLED ZONES</div>
+                <div style="font-size: 15px; font-weight: 700; color: #FFFFFF;">${zones.length} Compartments</div>
+              </div>
+              <div>
+                <div style="color: rgba(255,255,255,0.4); font-size: 9px;">OVERALL SCORE</div>
+                <div style="font-size: 15px; font-weight: 700; color: #35D69A;">${layoutScore.totalScore} / 100</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 2: Flight Operations & Downlink Status -->
+          <div class="glass-panel" style="padding: 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+              <span style="font-size: 11px; font-weight: 700; color: #20DDF5; text-transform: uppercase;">
+                ORBITAL FLIGHT DOWNLINK
+              </span>
+              <span style="font-size: 10px; font-family: monospace; color: #35D69A;">LOCKED</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; font-family: monospace; font-size: 10px;">
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: rgba(255,255,255,0.5);">Orbital Velocity:</span>
+                <span style="color: #FFFFFF;">7.61 km/s (LEO)</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
-                <span style="color: var(--text-muted);">Acoustic Disruption:</span>
-                <strong style="color: ${validationSummary.noiseAnalysis.filter((n) => n.isExceeded).length > 0 ? 'var(--warning-orange)' : 'var(--success-green)'};">
-                  ${validationSummary.noiseAnalysis.filter((n) => n.isExceeded).length} Zones
-                </strong>
+                <span style="color: rgba(255,255,255,0.5);">Inclination / Period:</span>
+                <span style="color: #FFFFFF;">51.6° / 92.4 min</span>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: rgba(255,255,255,0.5);">Cabin Pressure / O2:</span>
+                <span style="color: #35D69A;">101.3 kPa | 21.0% O2</span>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: rgba(255,255,255,0.5);">Radiation Dosage:</span>
+                <span style="color: #20DDF5;">0.48 mSv/day (Nominal)</span>
               </div>
             </div>
           </div>
 
-          <!-- Card: Subsystem Telemetry Feeds -->
-          <div class="glass-panel" style="padding: 18px;">
-            <div style="font-size: 13px; font-weight: 700; color: #20DDF5; text-transform: uppercase; border-bottom: 1px solid rgba(40,123,255,0.25); padding-bottom: 8px; margin-bottom: 10px;">
-              HABITAT TELEMETRY & ATTITUDE (ECI)
+          <!-- Col 3: Database Persisted Records -->
+          <div class="glass-panel" style="padding: 16px; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+                <span style="font-size: 11px; font-weight: 700; color: #20DDF5; text-transform: uppercase;">
+                  CLOUD SQL & SUPABASE
+                </span>
+                <span style="font-size: 10px; font-family: monospace; color: #35D69A;">SYNCHRONIZED</span>
+              </div>
+              <p style="font-size: 10px; color: rgba(255,255,255,0.6); margin: 6px 0 0 0;">
+                ${state.savedDesigns.length} habitat architecture blueprints securely committed. Realtime session syncing enabled.
+              </p>
             </div>
-
-            <div style="display: flex; flex-direction: column; gap: 7px; font-size: 11px; font-family: monospace;">
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(132,147,168,0.1); padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Mean Altitude:</span>
-                <span style="color: #F5F8FF;">542.6 km</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(132,147,168,0.1); padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Orbital Velocity:</span>
-                <span style="color: #F5F8FF;">7.61 km/s</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(132,147,168,0.1); padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Inclination / Period:</span>
-                <span style="color: #F5F8FF;">98.7° / 94.7 min</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(132,147,168,0.1); padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Attitude (Roll, Pitch, Yaw):</span>
-                <span style="color: #20DDF5;">0.12° / -0.08° / 0.03°</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(132,147,168,0.1); padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Solar Array / Battery:</span>
-                <span style="color: var(--success-green);">98% / 86% (28.4V)</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding-bottom: 3px;">
-                <span style="color: var(--text-muted);">Atmosphere (Cabin / CO2):</span>
-                <span style="color: #20DDF5;">101.3 kPa | 0.28% CO2</span>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 8px; margin-top: 12px;">
-              <button id="dash-btn-view-reports" class="btn-secondary" style="flex: 1; font-size: 11px; justify-content: center;">
-                📄 Aerospace Report
+            <div style="display: flex; gap: 6px;">
+              <button id="ext-btn-quick-sync" class="btn-aerospace" style="flex: 1; padding: 5px 8px; font-size: 10px; justify-content: center;">
+                Synchronize Now
               </button>
-              <button id="dash-btn-view-comparison" class="btn-secondary" style="flex: 1; font-size: 11px; justify-content: center;">
-                ⚖ Compare Layouts
+              <button id="ext-btn-open-research" class="btn-secondary" style="flex: 1; padding: 5px 8px; font-size: 10px; justify-content: center;">
+                AI Optimizer
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Compartment Overview Manifest Table -->
-      <div class="glass-panel" style="padding: 18px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700; color: #F5F8FF; text-transform: uppercase;">
-              CURRENT HABITAT COMPARTMENT MANIFEST (${zones.length} INSTALLED)
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted);">
-              Pressure hull layout status, volumetric calculations, and acoustic ratings
-            </div>
-          </div>
-          <button id="dash-btn-edit-zones" class="btn-aerospace" style="padding: 5px 14px; font-size: 11px;">
-            Modify Deck in 2D Editor →
-          </button>
-        </div>
-
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
-            <thead>
-              <tr style="border-bottom: 1px solid rgba(40,123,255,0.3); color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
-                <th style="padding: 8px 10px;">Zone Name</th>
-                <th style="padding: 8px 10px;">Class</th>
-                <th style="padding: 8px 10px;">Dimensions</th>
-                <th style="padding: 8px 10px;">Area / Vol</th>
-                <th style="padding: 8px 10px;">Acoustic</th>
-                <th style="padding: 8px 10px;">Privacy</th>
-                <th style="padding: 8px 10px;">Egress Route</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${zones
-                .map((z) => {
-                  const route = validationSummary.emergencyRoutes.find((r) => r.zoneId === z.id);
-                  return `
-                  <tr style="border-bottom: 1px solid rgba(132,147,168,0.1);">
-                    <td style="padding: 8px 10px; font-weight: 600; color: #F5F8FF; display: flex; align-items: center; gap: 6px;">
-                      <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${z.color};"></span>
-                      ${z.name}
-                    </td>
-                    <td style="padding: 8px 10px; color: var(--text-muted); text-transform: uppercase; font-size: 10px;">${z.category}</td>
-                    <td style="padding: 8px 10px; font-family: monospace;">${z.width}m × ${z.length}m</td>
-                    <td style="padding: 8px 10px; font-family: monospace; color: #20DDF5;">${(z.width * z.length).toFixed(1)} m²</td>
-                    <td style="padding: 8px 10px; font-family: monospace; color: ${z.noiseEmission > 65 ? '#FFAA42' : 'inherit'};">
-                      ${z.noiseEmission} dB
-                    </td>
-                    <td style="padding: 8px 10px; text-transform: capitalize; color: var(--text-muted);">${z.privacyLevel}</td>
-                    <td style="padding: 8px 10px;">
-                      <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: ${route?.isReachable ? 'rgba(53,214,154,0.15)' : 'rgba(255,70,95,0.15)'}; color: ${route?.isReachable ? 'var(--success-green)' : 'var(--critical-red)'}; font-family: monospace;">
-                        ${route?.isReachable ? `${route.pathDistance}m clear` : 'TRAPPED'}
-                      </span>
-                    </td>
-                  </tr>
-                `;
-                })
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Cloud SQL & Supabase Project Catalog & Mission History -->
-      <div class="glass-panel" style="padding: 18px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700; color: #F5F8FF; text-transform: uppercase; display: flex; align-items: center; gap: 8px;">
-              <span>💾</span>
-              <span>DATABASE PERSISTED HABITATS (${state.savedDesigns.length} DESIGNS AVAILABLE)</span>
-              <span class="badge-status badge-online" style="font-size: 9px;">DATABASE ONLINE</span>
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted);">
-              Relational PostgreSQL & Supabase tables storing multi-deck configurations, zone coordinates, and safety scoring records
-            </div>
-          </div>
-          <button id="dash-btn-save-current" class="btn-aerospace" style="padding: 5px 14px; font-size: 11px;">
-            + Save Active Design to Database
-          </button>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px;">
-          ${state.savedDesigns
-            .map(
-              (des) => `
-            <div style="background: rgba(13,29,56,0.7); border: 1px solid rgba(40,123,255,0.3); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                  <div style="font-weight: 700; color: #F5F8FF; font-size: 13px;">${des.name}</div>
-                  <span style="font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(32,221,245,0.15); color: #20DDF5; font-family: monospace;">
-                    Score: ${des.score.totalScore}%
-                  </span>
-                </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
-                  ${des.description}
-                </div>
-                <div style="font-size: 10px; color: #64748b; margin-top: 6px; font-family: monospace;">
-                  ${des.zones.length} Compartments • ${des.mission.geometry.toUpperCase()} • Rev v${des.version}
-                </div>
-              </div>
-
-              <div style="display: flex; gap: 8px; border-top: 1px solid rgba(132,147,168,0.15); padding-top: 8px;">
-                <button class="btn-aerospace btn-load-design" data-id="${des.id}" style="flex: 1; padding: 4px 8px; font-size: 10px; justify-content: center;">
-                  Open Design
-                </button>
-                <button class="btn-secondary btn-dup-design" data-id="${des.id}" style="padding: 4px 8px; font-size: 10px;" title="Duplicate in Cloud SQL">
-                  Copy
-                </button>
-                <button class="btn-secondary btn-del-design" data-id="${des.id}" style="padding: 4px 8px; font-size: 10px; color: var(--critical-red);" title="Delete Record">
-                  ✕
-                </button>
-              </div>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      </div>
     </div>
   `;
 
-  // Attach button events
-  const consoleImg = container.querySelector('#active-console-img') as HTMLImageElement | null;
-  const btnTrack = container.querySelector('#console-view-orbittrack') as HTMLButtonElement | null;
-  const btnTwin = container.querySelector('#console-view-twin') as HTMLButtonElement | null;
-  const btnBridge = container.querySelector('#console-view-bridge') as HTMLButtonElement | null;
+  // Initialize WebGL High-Fidelity Planet in Hero
+  const cleanupPlanet = initHeroPlanet('hero-planet-canvas');
 
-  const setConsole = (src: string, activeBtn: HTMLButtonElement | null) => {
-    if (consoleImg) {
-      consoleImg.style.opacity = '0.3';
-      setTimeout(() => {
-        consoleImg.src = src;
-        consoleImg.style.opacity = '1';
-      }, 150);
-    }
-    [btnTrack, btnTwin, btnBridge].forEach((b) => {
-      if (b) {
-        b.style.borderColor = 'rgba(132,147,168,0.3)';
-        b.style.color = 'var(--text-muted)';
-      }
-    });
-    if (activeBtn) {
-      activeBtn.style.borderColor = '#20DDF5';
-      activeBtn.style.color = '#20DDF5';
-    }
+  // Initialize 3D Wireframe Spaceship in Fleet Card
+  const cleanupShip = initFleetWireframeShip('fleet-ship-canvas');
+
+  // Initialize Animated Radar Scope in System Scan Card
+  const cleanupRadar = initSystemRadar('system-radar-canvas');
+
+  // Register cleanup on container
+  (container as any)._cleanup3D = () => {
+    cleanupPlanet();
+    cleanupShip();
+    cleanupRadar();
   };
 
-  btnTrack?.addEventListener('click', () => setConsole('/assets/spaces/orbittrack_console.png', btnTrack));
-  btnTwin?.addEventListener('click', () => setConsole('/assets/spaces/digital_twin_maintenance.jpg', btnTwin));
-  btnBridge?.addEventListener('click', () => setConsole('/assets/spaces/command_holographic_bridge.jpg', btnBridge));
+  // Wire interactive action buttons
+  container.querySelector('#hero-btn-launch-mission')?.addEventListener('click', () => {
+    showToast('Mission Launched: Orbital trajectory calculated for Kepler-186f', 'success');
+    appState.setTab('simulator3d');
+  });
 
-  container.querySelector('#dash-btn-open-editor')?.addEventListener('click', () => appState.setTab('editor2d'));
-  container.querySelector('#dash-btn-open-sim')?.addEventListener('click', () => appState.setTab('simulator3d'));
-  container.querySelector('#dash-btn-open-optimizer')?.addEventListener('click', () => appState.setTab('optimizer'));
-  container.querySelector('#dash-btn-edit-zones')?.addEventListener('click', () => appState.setTab('editor2d'));
-  container.querySelector('#dash-btn-view-reports')?.addEventListener('click', () => appState.setTab('reports'));
-  container.querySelector('#dash-btn-view-comparison')?.addEventListener('click', () => appState.setTab('comparison'));
+  container.querySelector('#hero-btn-explore-habitats')?.addEventListener('click', () => {
+    appState.setTab('editor2d');
+  });
+  container.querySelector('#hero-btn-view-starmap')?.addEventListener('click', () => {
+    appState.setTab('simulator3d');
+  });
 
-  container.querySelector('#dash-btn-save-current')?.addEventListener('click', async () => {
+  container.querySelector('#hero-btn-audio-toggle')?.addEventListener('click', () => {
+    showToast('Orbital radio frequency tuned to 1420.4 MHz (Hydrogen Line)', 'info');
+  });
+
+  container.querySelector('#card-fleet-status')?.addEventListener('click', () => {
+    showToast('Fleet Status: NSS Voyager at 82% charge • Ion thrusters primed', 'success');
+  });
+
+  container.querySelector('#card-next-mission')?.addEventListener('click', () => {
+    showToast('Kepler-186f Survey: Surface gravity 1.11g • Primary target: Valley of Aurelia', 'info');
+    appState.setTab('config');
+  });
+
+  container.querySelector('#card-system-scan')?.addEventListener('click', () => {
+    showToast('Radar telemetry: 7 gravitational signatures resolved', 'info');
+  });
+
+  container.querySelector('#radar-btn-view')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showToast('Sensor Array: Deep space synthetic aperture radar online', 'success');
+  });
+
+  container.querySelector('#card-mission-timeline')?.addEventListener('click', () => {
+    showToast('Timeline Milestone: Gravity Assist maneuver burns in T-16:40', 'info');
+  });
+
+  container.querySelector('#card-scroll-peek')?.addEventListener('click', () => {
+    container.querySelector('#extended-habitat-systems')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  container.querySelector('#ext-btn-open-editor')?.addEventListener('click', () => appState.setTab('editor2d'));
+  container.querySelector('#ext-btn-open-sim')?.addEventListener('click', () => appState.setTab('simulator3d'));
+  container.querySelector('#ext-btn-open-research')?.addEventListener('click', () => appState.setTab('optimizer'));
+  container.querySelector('#ext-btn-save-db')?.addEventListener('click', async () => {
     await appState.saveCurrentDesign();
+    showToast('Habitat blueprint saved to PostgreSQL & Supabase database', 'success');
   });
-
-  container.querySelectorAll('.btn-load-design').forEach((b) => {
-    b.addEventListener('click', () => {
-      const id = b.getAttribute('data-id');
-      if (id) {
-        appState.loadSavedDesign(id);
-        appState.setTab('simulator3d');
-      }
-    });
-  });
-
-  container.querySelectorAll('.btn-dup-design').forEach((b) => {
-    b.addEventListener('click', async () => {
-      const id = b.getAttribute('data-id');
-      if (id) {
-        await appState.duplicateSavedDesign(id);
-      }
-    });
-  });
-
-  container.querySelectorAll('.btn-del-design').forEach((b) => {
-    b.addEventListener('click', async () => {
-      const id = b.getAttribute('data-id');
-      if (id) {
-        await appState.deleteSavedDesign(id);
-      }
-    });
+  container.querySelector('#ext-btn-quick-sync')?.addEventListener('click', async () => {
+    await appState.saveCurrentDesign();
+    showToast('All zones & telemetry synchronized across active sessions', 'success');
   });
 }
 
+/**
+ * High-fidelity Three.js WebGL globe matching the reference screenshot:
+ * - Habitable exoplanet with atmospheric rim glow shader
+ * - Independent rotating cloud layer
+ * - Glowing elliptical orbital trajectory ring
+ * - Moon positioned bottom-center-right of planet
+ */
+function initHeroPlanet(canvasId: string): () => void {
+  const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
+  if (!canvas) return () => {};
+
+  const rect = canvas.getBoundingClientRect();
+  const width = rect.width || canvas.clientWidth || 900;
+  const height = rect.height || canvas.clientHeight || 480;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+  camera.position.set(0.4, 0.0, 3.8);
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  // Planet group positioned slightly to the right, matching the reference screenshot
+  const planetGroup = new THREE.Group();
+  planetGroup.position.set(0.68, 0.0, 0);
+  scene.add(planetGroup);
+
+  // Procedural canvas texture for realistic exoplanet continents & oceans
+  const planetCanvas = document.createElement('canvas');
+  planetCanvas.width = 1024;
+  planetCanvas.height = 512;
+  const pctx = planetCanvas.getContext('2d')!;
+
+  // Deep ocean gradient
+  const oceanGrad = pctx.createLinearGradient(0, 0, 0, 512);
+  oceanGrad.addColorStop(0, '#041026');
+  oceanGrad.addColorStop(0.35, '#07244d');
+  oceanGrad.addColorStop(0.65, '#0d3b66');
+  oceanGrad.addColorStop(1, '#041026');
+  pctx.fillStyle = oceanGrad;
+  pctx.fillRect(0, 0, 1024, 512);
+
+  // Continental landmasses
+  pctx.fillStyle = '#1c4934';
+  const drawContinent = (cx: number, cy: number, baseR: number) => {
+    pctx.beginPath();
+    for (let a = 0; a < Math.PI * 2; a += 0.2) {
+      const dist = baseR * (0.75 + Math.sin(a * 3) * 0.18 + Math.cos(a * 5) * 0.12);
+      const px = cx + Math.cos(a) * dist;
+      const py = cy + Math.sin(a) * dist * 0.7;
+      if (a === 0) pctx.moveTo(px, py);
+      else pctx.lineTo(px, py);
+    }
+    pctx.closePath();
+    pctx.fill();
+  };
+
+  // Major continental clusters
+  drawContinent(220, 200, 120);
+  drawContinent(340, 260, 95);
+  drawContinent(680, 210, 130);
+  drawContinent(820, 310, 80);
+  drawContinent(150, 360, 65);
+
+  // Inland green & mountain highlights
+  pctx.fillStyle = '#2d6a4f';
+  drawContinent(220, 190, 80);
+  drawContinent(680, 200, 85);
+  pctx.fillStyle = '#40916c';
+  drawContinent(230, 185, 45);
+  drawContinent(690, 195, 50);
+
+  const planetTexture = new THREE.CanvasTexture(planetCanvas);
+  planetTexture.wrapS = THREE.RepeatWrapping;
+
+  // 1. Core Habitable Planet Mesh
+  const planetRadius = 1.32;
+  const planetGeo = new THREE.SphereGeometry(planetRadius, 64, 64);
+  const planetMat = new THREE.MeshStandardMaterial({
+    map: planetTexture,
+    roughness: 0.55,
+    metalness: 0.15,
+  });
+  const planetMesh = new THREE.Mesh(planetGeo, planetMat);
+  planetGroup.add(planetMesh);
+
+  // 2. Translucent Drifting Cloud Sphere
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = 1024;
+  cloudCanvas.height = 512;
+  const cctx = cloudCanvas.getContext('2d')!;
+  cctx.clearRect(0, 0, 1024, 512);
+
+  // Smooth swirly clouds using gradient arcs
+  for (let i = 0; i < 45; i++) {
+    const cx = (i * 24 + Math.random() * 40) % 1024;
+    const cy = 60 + Math.random() * 380;
+    const rw = 50 + Math.random() * 120;
+    const rh = 12 + Math.random() * 30;
+    const grad = cctx.createRadialGradient(cx, cy, 2, cx, cy, rw);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+    grad.addColorStop(0.5, 'rgba(235, 248, 255, 0.2)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    cctx.fillStyle = grad;
+    cctx.beginPath();
+    cctx.ellipse(cx, cy, rw, rh, 0.15, 0, Math.PI * 2);
+    cctx.fill();
+  }
+
+  const cloudTexture = new THREE.CanvasTexture(cloudCanvas);
+  cloudTexture.wrapS = THREE.RepeatWrapping;
+
+  const cloudGeo = new THREE.SphereGeometry(planetRadius * 1.015, 48, 48);
+  const cloudMat = new THREE.MeshStandardMaterial({
+    map: cloudTexture,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+  planetGroup.add(cloudMesh);
+
+  // 3. Custom Atmosphere Rim Shader Glow
+  const atmosphereVertex = `
+    varying vec3 vNormal;
+    void main() {
+      vNormal = normalize(normalMatrix * normal);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+  const atmosphereFragment = `
+    varying vec3 vNormal;
+    void main() {
+      float intensity = pow(0.68 - dot(vNormal, vec3(0, 0, 1.0)), 2.0);
+      gl_FragColor = vec4(0.22, 0.82, 0.98, 1.0) * intensity * 1.6;
+    }
+  `;
+  const atmosphereMat = new THREE.ShaderMaterial({
+    vertexShader: atmosphereVertex,
+    fragmentShader: atmosphereFragment,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    transparent: true,
+  });
+  const atmosphereMesh = new THREE.Mesh(new THREE.SphereGeometry(planetRadius * 1.1, 48, 48), atmosphereMat);
+  planetGroup.add(atmosphereMesh);
+
+  // 4. Glowing Elliptical Orbital Trajectory Rings
+  const orbitCurve = new THREE.EllipseCurve(
+    0, 0,
+    2.05, 1.45,
+    0, 2 * Math.PI,
+    false,
+    0
+  );
+  const orbitPoints = orbitCurve.getPoints(120);
+  const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
+  const orbitMat = new THREE.LineBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.4,
+    blending: THREE.AdditiveBlending,
+  });
+  const orbitRing = new THREE.Line(orbitGeo, orbitMat);
+  orbitRing.rotation.x = Math.PI / 2.3;
+  orbitRing.rotation.y = -Math.PI / 8;
+  planetGroup.add(orbitRing);
+
+  // 5. Small Moonlet at the bottom-center/right of the planet (matching screenshot position)
+  const moonGeo = new THREE.SphereGeometry(0.24, 32, 32);
+  const moonMat = new THREE.MeshStandardMaterial({
+    color: 0x94a3b8,
+    roughness: 0.85,
+    metalness: 0.1,
+  });
+  const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+  // Positioned directly below the planet slightly forward, matching screenshot
+  moonMesh.position.set(0.15, -1.05, 0.65);
+  planetGroup.add(moonMesh);
+
+  // 5b. Distant Ringed Celestial Body (upper-left of main planet horizon, matching reference screenshot)
+  const distantPlanetGroup = new THREE.Group();
+  distantPlanetGroup.position.set(-1.8, 0.48, -0.6);
+  
+  const distantGeo = new THREE.SphereGeometry(0.18, 32, 32);
+  const distantMat = new THREE.MeshStandardMaterial({
+    color: 0x8a9ba8,
+    roughness: 0.7,
+    metalness: 0.2,
+  });
+  const distantMesh = new THREE.Mesh(distantGeo, distantMat);
+  distantPlanetGroup.add(distantMesh);
+
+  // Thin ring around distant planet
+  const distantRingGeo = new THREE.RingGeometry(0.24, 0.38, 48);
+  const distantRingMat = new THREE.MeshBasicMaterial({
+    color: 0x94a3b8,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.45,
+  });
+  const distantRingMesh = new THREE.Mesh(distantRingGeo, distantRingMat);
+  distantRingMesh.rotation.x = Math.PI / 2.4;
+  distantRingMesh.rotation.y = -Math.PI / 6;
+  distantPlanetGroup.add(distantRingMesh);
+
+  planetGroup.add(distantPlanetGroup);
+
+  // 6. Orbiting Spacecraft / Satellite beacon
+  const satGeo = new THREE.ConeGeometry(0.035, 0.08, 8);
+  const satMat = new THREE.MeshBasicMaterial({ color: 0x35d69a });
+  const satMesh = new THREE.Mesh(satGeo, satMat);
+  planetGroup.add(satMesh);
+
+  // Cinematic Lighting: Bright sunlight from top-left, casting soft dark shadow on lower right
+  const sunLight = new THREE.DirectionalLight(0xffffff, 3.8);
+  sunLight.position.set(-3, 4, 3.5);
+  scene.add(sunLight);
+
+  const ambientLight = new THREE.AmbientLight(0x06142a, 0.8);
+  scene.add(ambientLight);
+
+  const rimLight = new THREE.DirectionalLight(0x20ddf5, 1.8);
+  rimLight.position.set(5, -2, -2);
+  scene.add(rimLight);
+
+  // Background stars particles
+  const starsGeo = new THREE.BufferGeometry();
+  const starCount = 300;
+  const starPositions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount * 3; i += 3) {
+    starPositions[i] = (Math.random() - 0.5) * 28;
+    starPositions[i + 1] = (Math.random() - 0.5) * 18;
+    starPositions[i + 2] = -3 - Math.random() * 12;
+  }
+  starsGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const starsMat = new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 0.035,
+    transparent: true,
+    opacity: 0.8,
+  });
+  const starsPoints = new THREE.Points(starsGeo, starsMat);
+  scene.add(starsPoints);
+
+  let animationFrameId: number;
+  let time = 0;
+
+  const animate = () => {
+    animationFrameId = requestAnimationFrame(animate);
+    time += 0.006;
+
+    planetMesh.rotation.y += 0.001;
+    cloudMesh.rotation.y += 0.0016;
+    distantPlanetGroup.rotation.y += 0.0012;
+
+    // Slow subtle breathing bob for moonlet
+    moonMesh.position.y = -1.05 + Math.sin(time * 0.5) * 0.03;
+
+    // Orbiting satellite position along the trajectory
+    const satAngle = time * 1.1;
+    satMesh.position.set(
+      Math.cos(satAngle) * 2.05,
+      Math.sin(satAngle) * 0.55 - 0.15,
+      Math.sin(satAngle) * 0.85
+    );
+    satMesh.rotation.z = satAngle + Math.PI / 2;
+
+    renderer.render(scene, camera);
+  };
+
+  animate();
+
+  const handleResize = () => {
+    const newRect = canvas.getBoundingClientRect();
+    const w = newRect.width || canvas.clientWidth || 900;
+    const h = newRect.height || canvas.clientHeight || 480;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  };
+
+  window.addEventListener('resize', handleResize);
+
+  return () => {
+    cancelAnimationFrame(animationFrameId);
+    window.removeEventListener('resize', handleResize);
+    renderer.dispose();
+    planetGeo.dispose();
+    planetMat.dispose();
+    cloudGeo.dispose();
+    cloudMat.dispose();
+    atmosphereMat.dispose();
+    starsGeo.dispose();
+    starsMat.dispose();
+    moonGeo.dispose();
+    moonMat.dispose();
+    satGeo.dispose();
+    satMat.dispose();
+    distantGeo.dispose();
+    distantMat.dispose();
+    distantRingGeo.dispose();
+    distantRingMat.dispose();
+  };
+}
+
+/**
+ * Animated 3D Wireframe Spaceship for Card 1 (Fleet Status)
+ */
+function initFleetWireframeShip(canvasId: string): () => void {
+  const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
+  if (!canvas) return () => {};
+
+  const rect = canvas.getBoundingClientRect();
+  const width = rect.width || 200;
+  const height = rect.height || 95;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 20);
+  camera.position.set(0, 0.55, 2.3);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+  });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  // Build sleek wireframe exploration spacecraft
+  const shipGroup = new THREE.Group();
+  shipGroup.scale.setScalar(1.25);
+
+  // Central command fuselage
+  const bodyGeo = new THREE.ConeGeometry(0.5, 1.7, 6, 2);
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0x93c5fd,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.8,
+  });
+  const body = new THREE.Mesh(bodyGeo, wireMat);
+  body.rotation.x = Math.PI / 2;
+  shipGroup.add(body);
+
+  // Wings / radiators
+  const wingGeo = new THREE.BoxGeometry(1.5, 0.02, 0.65);
+  const wing = new THREE.Mesh(wingGeo, wireMat);
+  wing.position.set(0, 0, -0.2);
+  shipGroup.add(wing);
+
+  // Thruster bell
+  const engineGeo = new THREE.CylinderGeometry(0.28, 0.42, 0.35, 8, 1, true);
+  const engineMat = new THREE.MeshBasicMaterial({
+    color: 0x35d69a,
+    wireframe: true,
+  });
+  const engine = new THREE.Mesh(engineGeo, engineMat);
+  engine.rotation.x = Math.PI / 2;
+  engine.position.set(0, 0, -0.95);
+  shipGroup.add(engine);
+
+  scene.add(shipGroup);
+
+  let frameId: number;
+  const animateShip = () => {
+    frameId = requestAnimationFrame(animateShip);
+    shipGroup.rotation.y += 0.016;
+    shipGroup.rotation.x = Math.sin(Date.now() * 0.002) * 0.12;
+    renderer.render(scene, camera);
+  };
+
+  animateShip();
+
+  return () => {
+    cancelAnimationFrame(frameId);
+    renderer.dispose();
+    bodyGeo.dispose();
+    wingGeo.dispose();
+    engineGeo.dispose();
+    wireMat.dispose();
+    engineMat.dispose();
+  };
+}
+
+/**
+ * Animated 2D/Canvas Radar Scope for Card 3 (System Scan)
+ */
+function initSystemRadar(canvasId: string): () => void {
+  const canvas = document.getElementById(canvasId) as HTMLCanvasElement | null;
+  if (!canvas) return () => {};
+
+  const ctx = canvas.getContext('2d')!;
+  canvas.width = 190;
+  canvas.height = 190;
+
+  const centerX = 95;
+  const centerY = 95;
+  const radius = 80;
+
+  let angle = 0;
+  let frameId: number;
+
+  // Signal blips around radar
+  const blips = [
+    { r: 35, a: 0.8, alpha: 1 },
+    { r: 62, a: 2.1, alpha: 1 },
+    { r: 48, a: 3.7, alpha: 1 },
+    { r: 72, a: 4.8, alpha: 1 },
+    { r: 24, a: 5.4, alpha: 1 },
+  ];
+
+  const drawRadar = () => {
+    frameId = requestAnimationFrame(drawRadar);
+    ctx.clearRect(0, 0, 190, 190);
+
+    // Concentric green circles
+    ctx.strokeStyle = 'rgba(53, 214, 154, 0.22)';
+    ctx.lineWidth = 1;
+    [0.3, 0.6, 0.95].forEach((scale) => {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Crosshairs
+    ctx.beginPath();
+    ctx.moveTo(centerX - radius, centerY);
+    ctx.lineTo(centerX + radius, centerY);
+    ctx.moveTo(centerX, centerY - radius);
+    ctx.lineTo(centerX, centerY + radius);
+    ctx.stroke();
+
+    // Rotating Sweep Arc
+    angle = (angle + 0.035) % (Math.PI * 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius * 0.95, angle - 0.45, angle);
+    ctx.closePath();
+    const grad = ctx.createRadialGradient(centerX, centerY, 5, centerX, centerY, radius);
+    grad.addColorStop(0, 'rgba(53, 214, 154, 0.4)');
+    grad.addColorStop(1, 'rgba(53, 214, 154, 0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Sweep line
+    ctx.strokeStyle = 'rgba(53, 214, 154, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.lineTo(centerX + Math.cos(angle) * radius * 0.95, centerY + Math.sin(angle) * radius * 0.95);
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw detected blips with glowing pings
+    blips.forEach((b) => {
+      const bx = centerX + Math.cos(b.a) * b.r;
+      const by = centerY + Math.sin(b.a) * b.r;
+
+      // Glow if sweep line is near
+      const diff = Math.abs(angle - b.a);
+      const isPinged = diff < 0.35 || diff > Math.PI * 2 - 0.35;
+
+      ctx.fillStyle = isPinged ? '#FFFFFF' : '#35D69A';
+      ctx.beginPath();
+      ctx.arc(bx, by, isPinged ? 3.5 : 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isPinged) {
+        ctx.strokeStyle = 'rgba(53, 214, 154, 0.6)';
+        ctx.beginPath();
+        ctx.arc(bx, by, 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+  };
+
+  drawRadar();
+
+  return () => {
+    cancelAnimationFrame(frameId);
+  };
+}

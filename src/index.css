@@ -333,3 +333,108 @@ html, body {
     display: none !important;
   }
 }
+
+/* Hide XR Blocks desktop simulator HUD and floating webxr launcher button */
+xb-simulator-instructions,
+#simulator-instructions,
+.simulator-instructions,
+[class*="simulator-instructions"],
+xb-settings-button,
+.xb-settings-button,
+.webxr-button,
+#webxr-button,
+.xr-button,
+[class*="webxr"],
+[id*="webxr"],
+button[aria-label*="Settings"],
+button[title*="Settings"] {
+  display: none !important;
+}
+
+/* Nova Command Interface Styles */
+.nova-dash-card:hover {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(32, 221, 245, 0.12) !important;
+  transform: translateY(-2px);
+}
+
+.nova-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+#hero-btn-launch-mission:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(255, 255, 255, 0.4) !important;
+  background: #f8fafc !important;
+}
+
+#hero-btn-view-starmap:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  background: rgba(15, 23, 42, 0.85) !important;
+}
+
+#card-scroll-peek:hover {
+  border-color: rgba(53, 214, 154, 0.35) !important;
+  box-shadow: 0 8px 25px rgba(53, 214, 154, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 6px #35D69A;
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.85);
+    box-shadow: 0 0 2px #35D69A;
+  }
+}
+
+@keyframes bounceDown {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* Responsive Dashboard Layouts */
+@media (max-width: 1100px) {
+  .nova-hero-stage {
+    padding: 24px 28px !important;
+  }
+  .nova-dashboard-root > section:nth-of-type(2) {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  #card-scroll-peek {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .nova-hero-stage {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    padding: 24px 20px !important;
+    min-height: 480px !important;
+  }
+  #hero-hud-target-indicator {
+    display: none !important;
+  }
+  .nova-hero-stage > div:last-child {
+    flex-direction: row !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+    margin-top: 24px !important;
+    text-align: left !important;
+    padding-left: 0 !important;
+  }
+  .nova-dashboard-root > section:nth-of-type(2) {
+    grid-template-columns: 1fr !important;
+  }
+}

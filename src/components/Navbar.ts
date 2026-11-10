@@ -6,39 +6,31 @@ import { showToast } from '../utils/toast';
 export function renderNavbar(container: HTMLElement) {
   const state = appState.getState();
 
-  const tabs: Array<{ id: AppViewTab; label: string; icon: string; badge?: string; badgeColor?: string }> = [
-    { id: 'landing', label: 'Overview', icon: '✦' },
-    { id: 'dashboard', label: 'Dashboard', icon: '☵' },
-    { id: 'config', label: 'Mission Specs', icon: '⚙' },
-    { id: 'editor2d', label: '2D Habitat Editor', icon: '◫' },
-    { id: 'simulator3d', label: '3D Simulator', icon: '🌐' },
-    {
-      id: 'validation',
-      label: 'Validation Engine',
-      icon: '🛡',
-      badge: `${state.layoutScore.totalScore}%`,
-      badgeColor: state.layoutScore.totalScore >= 80 ? 'var(--success-green)' : state.layoutScore.totalScore >= 60 ? 'var(--warning-orange)' : 'var(--critical-red)',
-    },
-    { id: 'optimizer', label: 'AI Optimizer', icon: '✨' },
-    { id: 'comparison', label: 'Comparison', icon: '⚖' },
-    { id: 'reports', label: 'Reports', icon: '📄' },
-    { id: 'settings', label: 'Settings', icon: '⛭' },
+  // Navigation tabs matching the user's explicit specification:
+  // Dashboard, Missions, Habitat Studio, Star Map, Research, Logs
+  const primaryTabs: Array<{ id: AppViewTab; label: string }> = [
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'config', label: 'Missions' },
+    { id: 'editor2d', label: 'Habitat Studio' },
+    { id: 'simulator3d', label: 'Star Map' },
+    { id: 'optimizer', label: 'Research' },
+    { id: 'reports', label: 'Logs' },
   ];
 
   const syncColor = state.isSaving
-    ? 'var(--warning-orange)'
+    ? '#FFAA42'
     : state.syncStatus === 'synced'
-      ? 'var(--success-green)'
-      : 'var(--critical-red)';
+      ? '#35D69A'
+      : '#FF465F';
 
   const isSupa = supabaseService.isConfigured();
-  const syncText = state.isSaving
-    ? 'SAVING...'
+  const syncLabel = state.isSaving
+    ? 'SAVING'
     : state.syncStatus === 'synced'
       ? isSupa
-        ? 'SUPABASE & POSTGRES ONLINE'
-        : 'CLOUD SQL POSTGRES ONLINE'
-      : 'OFFLINE CACHE';
+        ? 'SUPABASE ONLINE'
+        : 'CLOUD SQL ONLINE'
+      : 'OFFLINE';
 
   const userInitials = state.authUser?.displayName
     ? state.authUser.displayName
@@ -47,107 +39,230 @@ export function renderNavbar(container: HTMLElement) {
         .join('')
         .toUpperCase()
         .slice(0, 2)
-    : 'AC';
+    : 'OH';
 
   container.innerHTML = `
-    <header class="glass-panel" style="margin: 12px 16px 0 16px; padding: 10px 18px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; z-index: 50;">
-      <!-- Logo & Mission Badge -->
-      <div style="display: flex; align-items: center; gap: 16px;">
-        <div style="display: flex; align-items: center; gap: 10px; cursor: pointer;" id="nav-brand-logo">
-          <div style="width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, #287BFF, #20DDF5); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(32, 221, 245, 0.4);">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#070B16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse>
-              <circle cx="12" cy="12" r="3" fill="#070B16"></circle>
-            </svg>
-          </div>
-          <div>
-            <div class="font-heading" style="font-weight: 700; font-size: 16px; letter-spacing: 0.5px; color: #F5F8FF; display: flex; align-items: center; gap: 8px;">
-              ORBITAL HABITAT DESIGNER
-              <span style="font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(40, 123, 255, 0.2); border: 1px solid rgba(40, 123, 255, 0.5); color: #20DDF5; font-family: monospace;">SW-4</span>
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
-              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: ${syncColor}; box-shadow: 0 0 6px ${syncColor};"></span>
-              <span style="color: ${syncColor}; font-weight: 600; font-size: 10px; letter-spacing: 0.5px;">${syncText}</span>
-              <span style="color: #475569;">•</span>
-              <span class="font-mono" id="nav-utc-clock">UTC --:--:--</span>
-            </div>
-          </div>
+    <header class="nova-navbar-container" style="
+      position: sticky;
+      top: 14px;
+      z-index: 100;
+      margin: 12px 20px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: auto;
+    ">
+      <!-- Left: Brand Logo -->
+      <div id="nav-brand-logo" style="
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        user-select: none;
+      ">
+        <!-- Minimalist sci-fi geometric logo -->
+        <div style="
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          backdrop-filter: blur(12px);
+          transition: all 0.25s ease;
+        ">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+            <line x1="12" y1="22" x2="12" y2="15.5"></line>
+            <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+            <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
+            <line x1="12" y1="2" x2="12" y2="8.5"></line>
+          </svg>
         </div>
-
-        <!-- Current Mission Chip -->
-        <div class="desktop-only" style="padding: 4px 10px; background: rgba(15, 27, 51, 0.8); border: 1px solid rgba(40, 123, 255, 0.3); border-radius: 6px; font-size: 11px;">
-          <span style="color: var(--text-muted);">ACTIVE HAB:</span>
-          <span style="color: #20DDF5; font-weight: 600; margin-left: 4px;">${state.mission.name}</span>
-          <span style="color: var(--text-muted); margin-left: 4px;">(${state.mission.crewSize} Crew, ${state.mission.durationDays}d)</span>
+        <div style="display: flex; flex-direction: column;">
+          <div style="
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 2px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          ">
+            ORBITAL HABITAT DESIGNER
+          </div>
+          <div style="
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          ">
+            <span style="display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: ${syncColor}; box-shadow: 0 0 8px ${syncColor};"></span>
+            <span style="color: ${syncColor}; font-weight: 600; font-family: monospace;">${syncLabel}</span>
+            <span>•</span>
+            <span style="font-family: monospace;">SYS 4.8.2</span>
+          </div>
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav style="display: flex; align-items: center; gap: 4px; overflow-x: auto; max-width: 100%; padding: 2px 0;">
-        ${tabs
-          .map(
-            (tab) => `
-          <button 
-            data-tab="${tab.id}" 
-            class="nav-tab-btn" 
-            style="
-              padding: 6px 12px; 
-              border-radius: 6px; 
-              border: 1px solid ${state.currentTab === tab.id ? 'var(--cyan)' : 'transparent'}; 
-              background: ${state.currentTab === tab.id ? 'rgba(32, 221, 245, 0.15)' : 'transparent'}; 
-              color: ${state.currentTab === tab.id ? '#F5F8FF' : 'var(--text-muted)'}; 
-              font-size: 12px; 
-              font-weight: 600; 
-              cursor: pointer; 
-              display: flex; 
-              align-items: center; 
-              gap: 6px; 
-              white-space: nowrap; 
-              transition: all 0.15s ease;
-            "
-          >
-            <span>${tab.icon}</span>
-            <span>${tab.label}</span>
-            ${
-              tab.badge
-                ? `<span style="font-size: 10px; padding: 1px 5px; border-radius: 9999px; background: rgba(0,0,0,0.4); color: ${tab.badgeColor}; border: 1px solid ${tab.badgeColor}; font-family: monospace;">${tab.badge}</span>`
-                : ''
-            }
-          </button>
-        `
-          )
+      <!-- Center: Transparent Glass Capsule Navigation -->
+      <nav style="
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        padding: 4px 6px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      ">
+        ${primaryTabs
+          .map((tab) => {
+            const isActive =
+              state.currentTab === tab.id ||
+              (tab.id === 'config' && state.currentTab === 'config') ||
+              (tab.id === 'editor2d' && state.currentTab === 'editor2d') ||
+              (tab.id === 'simulator3d' && state.currentTab === 'simulator3d') ||
+              (tab.id === 'optimizer' && (state.currentTab === 'optimizer' || state.currentTab === 'validation')) ||
+              (tab.id === 'reports' && (state.currentTab === 'reports' || state.currentTab === 'comparison'));
+
+            return `
+            <button
+              data-tab="${tab.id}"
+              class="nova-nav-btn"
+              style="
+                padding: 7px 18px;
+                border-radius: 9999px;
+                border: 1px solid ${isActive ? 'rgba(255, 255, 255, 0.16)' : 'transparent'};
+                background: ${isActive ? 'rgba(255, 255, 255, 0.12)' : 'transparent'};
+                color: ${isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.6)'};
+                font-family: 'Inter', sans-serif;
+                font-size: 13px;
+                font-weight: ${isActive ? '600' : '400'};
+                cursor: pointer;
+                transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                white-space: nowrap;
+                outline: none;
+              "
+            >
+              ${tab.label}
+            </button>
+          `;
+          })
           .join('')}
       </nav>
 
-      <!-- Right Controls -->
+      <!-- Right Controls: Search, Notifications, Profile Avatar -->
       <div style="display: flex; align-items: center; gap: 10px;">
-        <button id="nav-btn-quick-save" class="btn-secondary" style="padding: 6px 12px; font-size: 11px; display: flex; align-items: center; gap: 6px;">
-          <span>💾</span>
-          <span class="desktop-only">${state.isSaving ? 'Saving...' : 'Save to Cloud SQL'}</span>
+        <!-- Search Button -->
+        <button id="nav-btn-search" title="Search Habitats & Missions" style="
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: rgba(15, 23, 42, 0.65);
+          backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          color: rgba(255, 255, 255, 0.8);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
         </button>
 
-        <!-- Auth / Profile Control -->
+        <!-- Notification Bell -->
+        <div style="position: relative;">
+          <button id="nav-btn-notifications" title="System Alerts & Telemetry Feed" style="
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+          ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
+          <!-- Notification Unread Dot -->
+          <span style="
+            position: absolute;
+            top: 7px;
+            right: 8px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #35D69A;
+            box-shadow: 0 0 8px #35D69A;
+          "></span>
+        </div>
+
+        <!-- User Profile Avatar / Sign In -->
         ${
           state.authUser
             ? `
-          <div style="display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: rgba(15, 27, 51, 0.8); border: 1px solid rgba(40, 123, 255, 0.4); border-radius: 20px;">
+          <div id="nav-profile-trigger" style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 10px 3px 4px;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+          ">
             ${
               state.authUser.photoURL
-                ? `<img src="${state.authUser.photoURL}" alt="User Avatar" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover;" />`
-                : `<div style="width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #287BFF, #8055FF); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #fff;">${userInitials}</div>`
+                ? `<img src="${state.authUser.photoURL}" alt="Commander" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;" />`
+                : `<div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #35D69A, #20DDF5); color: #050914; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;">${userInitials}</div>`
             }
-            <div class="desktop-only" style="text-align: left; line-height: 1.1;">
-              <div style="font-size: 11px; font-weight: 600; color: #F5F8FF;">${state.authUser.displayName || state.user.name}</div>
-              <div style="font-size: 9px; color: #20DDF5;">VERIFIED FLIGHT CREW</div>
+            <div style="display: flex; flex-direction: column; text-align: left; padding-right: 4px;">
+              <span style="font-size: 12px; font-weight: 600; color: #FFFFFF;">${state.authUser.displayName || 'Flight Director'}</span>
             </div>
-            <button id="nav-btn-signout" title="Sign Out" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; padding: 2px 4px; margin-left: 2px;">
-              ✕
-            </button>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
           </div>
         `
             : `
-          <button id="nav-btn-signin" class="btn-aerospace" style="padding: 6px 12px; font-size: 11px; display: flex; align-items: center; gap: 6px;">
+          <button id="nav-btn-signin" style="
+            padding: 8px 16px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+          ">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12.24 10.285V13.4h6.887C18.2 16.14 15.645 18 12.24 18c-3.315 0-6-2.685-6-6s2.685-6 6-6c1.47 0 2.805.54 3.84 1.425l2.355-2.355C16.89 3.63 14.7 2.7 12.24 2.7 7.08 2.7 2.9 6.885 2.9 12.045s4.18 9.345 9.34 9.345c5.385 0 8.955-3.78 8.955-9.12 0-.615-.06-1.215-.18-1.985H12.24z"/>
             </svg>
@@ -159,9 +274,8 @@ export function renderNavbar(container: HTMLElement) {
     </header>
   `;
 
-  // Attach event listeners
-  const buttons = container.querySelectorAll('.nav-tab-btn');
-  buttons.forEach((btn) => {
+  // Attach navigation tab event listeners
+  container.querySelectorAll('.nova-nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetTab = btn.getAttribute('data-tab') as AppViewTab;
       if (targetTab) {
@@ -170,51 +284,40 @@ export function renderNavbar(container: HTMLElement) {
     });
   });
 
-  const saveBtn = container.querySelector('#nav-btn-quick-save');
-  saveBtn?.addEventListener('click', async () => {
-    try {
-      await appState.saveCurrentDesign();
-      showToast('Habitat layout safely committed to Cloud SQL database!', 'success');
-    } catch (e) {
-      showToast('Saved to local catalog (offline cache)', 'info');
-    }
+  // Brand click returns to Dashboard
+  container.querySelector('#nav-brand-logo')?.addEventListener('click', () => {
+    appState.setTab('dashboard');
   });
 
-  const logoBtn = container.querySelector('#nav-brand-logo');
-  logoBtn?.addEventListener('click', () => {
-    appState.setTab('landing');
-  });
-
-  const signInBtn = container.querySelector('#nav-btn-signin');
-  signInBtn?.addEventListener('click', async () => {
+  // Profile sign-in and sign-out
+  container.querySelector('#nav-btn-signin')?.addEventListener('click', async () => {
     try {
       await signInWithPopup(auth, googleAuthProvider);
-      showToast('Successfully authenticated flight credentials with Google!', 'success');
+      showToast('Flight credentials authenticated via Google', 'success');
     } catch (e: any) {
-      console.warn('Sign-in note:', e);
-      showToast(e.message || 'Authentication cancelled or popup blocked', 'info');
+      showToast(e.message || 'Authentication cancelled', 'info');
     }
   });
 
-  const signOutBtn = container.querySelector('#nav-btn-signout');
-  signOutBtn?.addEventListener('click', async () => {
-    try {
+  container.querySelector('#nav-profile-trigger')?.addEventListener('click', async () => {
+    const confirmOut = confirm('Sign out of active flight station session?');
+    if (confirmOut) {
       await signOut(auth);
-      showToast('Signed out of mission console.', 'info');
-    } catch (e: any) {
-      console.warn('Sign-out note:', e);
+      showToast('Signed out of flight terminal', 'info');
     }
   });
 
-  // UTC clock update
-  const clockEl = container.querySelector('#nav-utc-clock');
-  if (clockEl) {
-    const updateClock = () => {
-      const now = new Date();
-      const utcStr = now.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
-      clockEl.textContent = utcStr;
-    };
-    updateClock();
-  }
-}
+  // Search modal or filter trigger
+  container.querySelector('#nav-btn-search')?.addEventListener('click', () => {
+    const query = prompt('Search Habitat Templates, Zones, or Missions:');
+    if (query && query.trim()) {
+      showToast(`Filtering orbital systems for "${query.trim()}"`, 'info');
+      appState.setTab('editor2d');
+    }
+  });
 
+  // Notifications trigger
+  container.querySelector('#nav-btn-notifications')?.addEventListener('click', () => {
+    showToast(`System Alerts: 7 sensor signatures active • NASA-STD-3001 Compliance 98%`, 'success');
+  });
+}
