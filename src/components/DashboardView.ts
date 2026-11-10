@@ -109,31 +109,14 @@ export function renderDashboardView(container: HTMLElement) {
         ">
           <!-- System Status Badge -->
           <div style="pointer-events: auto;">
-            <div style="
-              display: inline-flex;
-              align-items: center;
-              gap: 8px;
-              padding: 4px 12px;
-              border-radius: 9999px;
-              background: rgba(15, 23, 42, 0.65);
-              backdrop-filter: blur(16px);
-              border: 1px solid rgba(255, 255, 255, 0.1);
-              font-size: 10px;
-              font-family: 'JetBrains Mono', monospace;
-              letter-spacing: 1px;
-              color: rgba(255, 255, 255, 0.8);
-            ">
-              <span style="
-                width: 6px;
-                height: 6px;
-                border-radius: 50%;
-                background: #35D69A;
-                box-shadow: 0 0 10px #35D69A;
-                display: inline-block;
-              "></span>
+            <div class="system-status-indicator" title="Orbital Telemetry Link Active">
+              <span class="system-status-dot-wrapper">
+                <span class="system-status-ping"></span>
+                <span class="system-status-dot"></span>
+              </span>
               <span>SYSTEM STATUS</span>
               <span style="color: rgba(255, 255, 255, 0.3);">•</span>
-              <span style="color: #35D69A; font-weight: 600;">NOMINAL</span>
+              <span style="color: #35D69A; font-weight: 600; letter-spacing: 1px;">NOMINAL</span>
             </div>
           </div>
 
