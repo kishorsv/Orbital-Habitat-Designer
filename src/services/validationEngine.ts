@@ -6,7 +6,7 @@ import {
   ValidationSummary,
   VolumeMetrics,
   ZoneConflict,
-} from '../types';
+} from '../types.ts';
 
 export function calculateVolumeMetrics(mission: MissionConfig, zones: HabitatZone[]): VolumeMetrics {
   let floorArea = 0;

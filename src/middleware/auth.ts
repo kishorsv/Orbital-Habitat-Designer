@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { adminAuth } from '../lib/firebase-admin';
-import { syncUserProfile } from '../db/queries';
+import { adminAuth } from '../lib/firebase-admin.ts';
+import { syncUserProfile } from '../db/queries.ts';
 
 export interface AuthRequest extends Request {
   user?: {

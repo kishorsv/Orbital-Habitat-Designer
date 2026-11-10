@@ -1,5 +1,5 @@
 import { desc, eq, and, sql } from 'drizzle-orm';
-import { db } from './index';
+import { db } from './index.ts';
 import {
   profiles,
   missions,
@@ -12,8 +12,8 @@ import {
   comparisonRecords,
   generatedReports,
   userActivityLogs,
-} from './schema';
-import { HabitatZone, MissionConfig, LayoutScore, ValidationSummary } from '../types';
+} from './schema.ts';
+import { HabitatZone, MissionConfig, LayoutScore, ValidationSummary } from '../types.ts';
 
 // ==========================================
 // 1. PROFILES & USER AUTHENTICATION SYNC

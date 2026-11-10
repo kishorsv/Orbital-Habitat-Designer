@@ -1,7 +1,7 @@
 import { defineConfig, Plugin } from 'vite';
 import express from 'express';
 import { WebSocketServer } from 'ws';
-import { apiRouter, setWebSocketServer } from './src/server/api';
+import { apiRouter, setWebSocketServer } from './src/server/api.ts';
 
 function fullstackPlugin(): Plugin {
   return {

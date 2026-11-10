@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
-import { HabitatZone, MissionConfig, OptimizedLayoutProposal } from '../types';
-import { calculateLayoutScore } from './scoringEngine';
-import { validateHabitat } from './validationEngine';
+import { HabitatZone, MissionConfig, OptimizedLayoutProposal } from '../types.ts';
+import { calculateLayoutScore } from './scoringEngine.ts';
+import { validateHabitat } from './validationEngine.ts';
 
 /**
  * Deterministic space habitat layout optimizer:
@@ -222,7 +222,7 @@ Format your answer with concise markdown headings and bullet points.`;
 
   try {
     // Try server-side proxy route which securely uses process.env.GEMINI_API_KEY
-    const { apiClient } = await import('./apiClient');
+    const { apiClient } = await import('./apiClient.ts');
     const res = await apiClient.askAi({
       prompt: promptText,
       mission,

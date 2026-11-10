@@ -1,5 +1,5 @@
-import { auth } from '../lib/firebase';
-import { HabitatZone, MissionConfig, LayoutScore, ValidationSummary } from '../types';
+import { auth } from '../lib/firebase.ts';
+import { HabitatZone, MissionConfig, LayoutScore, ValidationSummary } from '../types.ts';
 
 let cachedToken: string | null = null;
 

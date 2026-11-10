@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import * as xb from 'xrblocks';
-import { renderNavbar } from './components/Navbar';
-import { renderLandingView } from './components/LandingView';
-import { renderDashboardView } from './components/DashboardView';
-import { renderMissionConfigView } from './components/MissionConfigView';
-import { renderEditor2DView } from './components/Editor2DView';
-import { renderSimulator3DView } from './components/Simulator3DView';
-import { renderValidationCenterView } from './components/ValidationCenterView';
-import { renderAiOptimizerView } from './components/AiOptimizerView';
-import { renderComparisonView } from './components/ComparisonView';
-import { renderReportsView } from './components/ReportsView';
-import { renderSettingsView } from './components/SettingsView';
-import { appState, AppViewTab } from './state';
+import { renderNavbar } from './components/Navbar.ts';
+import { renderLandingView } from './components/LandingView.ts';
+import { renderDashboardView } from './components/DashboardView.ts';
+import { renderMissionConfigView } from './components/MissionConfigView.ts';
+import { renderEditor2DView } from './components/Editor2DView.ts';
+import { renderSimulator3DView } from './components/Simulator3DView.ts';
+import { renderValidationCenterView } from './components/ValidationCenterView.ts';
+import { renderAiOptimizerView } from './components/AiOptimizerView.ts';
+import { renderComparisonView } from './components/ComparisonView.ts';
+import { renderReportsView } from './components/ReportsView.ts';
+import { renderSettingsView } from './components/SettingsView.ts';
+import { appState, AppViewTab } from './state.ts';
 
 /**
  * XR Blocks Script: Immersive 3D Space Station Scene for WebXR & Android XR
@@ -163,7 +163,7 @@ function initApp() {
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
 
-  // Initialize XR Blocks capability
+  // Initialize XR Blocks capability with graceful simulator fallback
   try {
     const options = new xb.Options();
     options.setAppTitle('Orbital Habitat Designer');
@@ -171,8 +171,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (options.simulator && options.simulator.instructions) {
       options.simulator.instructions.enabled = false;
     }
+    // Graceful fallback for non-XR devices: provide desktop simulated environment
+    options.xrButton.showEnterSimulatorButton = true;
+    options.simulator.defaultMode = xb.SimulatorMode.CONTROLLER;
     xb.add(new OrbitalStationXRScript());
-    xb.init(options);
+    xb.init(options).catch((err) => {
+      console.warn('WebXR session capability note:', err);
+    });
   } catch (err) {
     console.warn('XR Blocks initialization note:', err);
   }

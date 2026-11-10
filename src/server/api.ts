@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI } from '@google/genai';
-import { requireAuth, AuthRequest } from '../middleware/auth';
+import { requireAuth, AuthRequest } from '../middleware/auth.ts';
 import {
   syncUserProfile,
   getUserProfile,
@@ -22,11 +22,11 @@ import {
   getGeneratedReports,
   getDashboardStats,
   getZoneConstraints,
-} from '../db/queries';
-import { validateHabitat } from '../services/validationEngine';
-import { calculateLayoutScore } from '../services/scoringEngine';
-import { generateOptimizedProposals } from '../services/optimizerEngine';
-import { calculateStructuralStress } from '../services/structuralStressEngine';
+} from '../db/queries.ts';
+import { validateHabitat } from '../services/validationEngine.ts';
+import { calculateLayoutScore } from '../services/scoringEngine.ts';
+import { generateOptimizedProposals } from '../services/optimizerEngine.ts';
+import { calculateStructuralStress } from '../services/structuralStressEngine.ts';
 
 export const apiRouter = Router();
 

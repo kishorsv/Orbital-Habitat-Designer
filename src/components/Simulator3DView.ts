@@ -49,6 +49,12 @@ export function renderSimulator3DView(container: HTMLElement) {
           Stress Heatmap: OFF
         </button>
 
+        <!-- WebXR / Hardware Status Badge with Graceful Fallback -->
+        <div id="sim-webxr-badge" style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.12);">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: #35D69A; box-shadow: 0 0 6px #35D69A;"></span>
+          <span id="sim-webxr-status">WebXR: Desktop 3D Simulator Active</span>
+        </div>
+
         <button id="sim-btn-back-2d" class="btn-secondary" style="padding: 4px 12px; font-size: 11px;">
           ← Return to 2D Editor
         </button>
@@ -104,6 +110,18 @@ export function renderSimulator3DView(container: HTMLElement) {
 
   if (selectedZoneId) {
     viewer.selectZone(selectedZoneId);
+  }
+
+  // Gracefully detect WebXR immersive AR capability on the active client device
+  if (typeof navigator !== 'undefined' && 'xr' in navigator && (navigator as any).xr?.isSessionSupported) {
+    (navigator as any).xr.isSessionSupported('immersive-ar').then((supported: boolean) => {
+      const statusText = container.querySelector('#sim-webxr-status');
+      if (statusText) {
+        statusText.textContent = supported
+          ? 'WebXR: Immersive AR Ready'
+          : 'WebXR: Desktop 3D Simulator Active';
+      }
+    }).catch(() => {});
   }
 
   // Real-Time Circular SVG Structural Integrity Gauge Component

@@ -1,4 +1,4 @@
-import { HabitatZone, MissionConfig } from '../types';
+import { HabitatZone, MissionConfig } from '../types.ts';
 
 export interface ZoneStressDetail {
   zoneId: string;

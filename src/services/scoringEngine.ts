@@ -1,4 +1,4 @@
-import { LayoutScore, ScoreCategoryBreakdown, ValidationSummary } from '../types';
+import { LayoutScore, ScoreCategoryBreakdown, ValidationSummary } from '../types.ts';
 
 export function calculateLayoutScore(summary: ValidationSummary): LayoutScore {
   const { volume, conflicts, criticalConflictsCount, noiseAnalysis, emergencyRoutes, unreachableZonesCount, missionSuitability } = summary;
