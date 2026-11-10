@@ -513,7 +513,7 @@ export function renderDashboardView(container: HTMLElement) {
           cursor: pointer;
           transition: all 0.25s ease;
           position: relative;
-          overflow: hidden;
+          overflow: visible;
         ">
           <!-- Ambient Card Scanline Aura -->
           <div class="radar-card-scanline"></div>
@@ -558,24 +558,135 @@ export function renderDashboardView(container: HTMLElement) {
               <!-- Center Origin Dot -->
               <div class="radar-center-origin"></div>
 
-              <!-- 7 Detected Signal Blips -->
-              <div class="radar-target-blip blip-1" title="Signal Alpha (LEO)"></div>
-              <div class="radar-target-blip blip-2" title="Signal Beta (Geo-Sync)"></div>
-              <div class="radar-target-blip blip-3" title="Signal Gamma (Lunar Trajectory)"></div>
-              <div class="radar-target-blip blip-4" title="Signal Delta (Orbital Hab)"></div>
-              <div class="radar-target-blip blip-5" title="Signal Epsilon (Deep Space)"></div>
-              <div class="radar-target-blip blip-6" title="Signal Zeta (Relay Beacon)"></div>
-              <div class="radar-target-blip blip-7" title="Signal Eta (Kepler Probe)"></div>
+              <!-- 7 Detected Signal Blips with Hover Tooltips -->
+              <div class="radar-target-blip blip-1 tooltip-below" data-name="SIGNAL ALPHA" data-class="LEO Relay Sat" data-distance="420 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL ALPHA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">LEO Relay Sat</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">420 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-2 tooltip-left" data-name="SIGNAL BETA" data-class="Geo-Sync Sat Array" data-distance="35,786 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL BETA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">Geo-Sync Array</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">35,786 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-3" data-name="SIGNAL GAMMA" data-class="Lunar Transporter" data-distance="184,200 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL GAMMA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">Lunar Transporter</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">184,200 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-4 tooltip-left" data-name="SIGNAL DELTA" data-class="SW-4 Orbital Hab" data-distance="1,280 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL DELTA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">SW-4 Orbital Hab</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">1,280 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-5 tooltip-below" data-name="SIGNAL EPSILON" data-class="Chondrite Asteroid" data-distance="490,000 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL EPSILON</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">Chondrite Asteroid</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">490,000 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-6 tooltip-right" data-name="SIGNAL ZETA" data-class="Optical Relay Beacon" data-distance="12,450 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL ZETA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">Optical Relay</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">12,450 km</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="radar-target-blip blip-7" data-name="SIGNAL ETA" data-class="Kepler Survey Probe" data-distance="68,900 km">
+                <div class="radar-blip-tooltip">
+                  <div class="radar-tooltip-title">
+                    <span class="radar-tooltip-dot"></span>
+                    <span>SIGNAL ETA</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">CLASS:</span>
+                    <span class="radar-tooltip-val-class">Kepler Probe</span>
+                  </div>
+                  <div class="radar-tooltip-row">
+                    <span class="radar-tooltip-label">DIST:</span>
+                    <span class="radar-tooltip-val-dist">68,900 km</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Card Footer -->
           <div style="display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
             <div>
-              <div style="font-size: 15px; font-weight: 800; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; line-height: 1;">
+              <div id="radar-signals-count" style="font-size: 15px; font-weight: 800; color: #FFFFFF; font-family: 'Space Grotesk', sans-serif; line-height: 1;">
                 7
               </div>
-              <div style="font-size: 8px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 0.5px;">
+              <div id="radar-signals-label" style="font-size: 8px; color: rgba(255, 255, 255, 0.5); text-transform: uppercase; letter-spacing: 0.5px;">
                 SIGNALS DETECTED
               </div>
             </div>
@@ -956,6 +1067,32 @@ export function renderDashboardView(container: HTMLElement) {
   container.querySelector('#radar-btn-view')?.addEventListener('click', (e) => {
     e.stopPropagation();
     showToast('Sensor Array: Deep space synthetic aperture radar online', 'success');
+  });
+
+  // Radar target blips interactive telemetry readout & lock
+  const radarCountEl = container.querySelector('#radar-signals-count');
+  const radarLabelEl = container.querySelector('#radar-signals-label');
+  const radarBlips = container.querySelectorAll<HTMLElement>('.radar-target-blip');
+
+  radarBlips.forEach((blip) => {
+    const name = blip.getAttribute('data-name') || 'UNKNOWN TARGET';
+    const classification = blip.getAttribute('data-class') || 'Unclassified Signature';
+    const distance = blip.getAttribute('data-distance') || '--- km';
+
+    blip.addEventListener('mouseenter', () => {
+      if (radarCountEl) radarCountEl.textContent = 'LOCK';
+      if (radarLabelEl) radarLabelEl.textContent = `${name} • ${distance}`;
+    });
+
+    blip.addEventListener('mouseleave', () => {
+      if (radarCountEl) radarCountEl.textContent = '7';
+      if (radarLabelEl) radarLabelEl.textContent = 'SIGNALS DETECTED';
+    });
+
+    blip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast(`Radar Lock: ${name} [${classification}] • Range: ${distance}`, 'info');
+    });
   });
 
   container.querySelector('#card-mission-timeline')?.addEventListener('click', () => {

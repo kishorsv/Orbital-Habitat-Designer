@@ -568,7 +568,7 @@ button[title*="Settings"] {
   background: radial-gradient(circle, rgba(14, 30, 52, 0.95) 0%, rgba(6, 14, 28, 0.98) 100%);
   border: 1px solid rgba(53, 214, 154, 0.35);
   box-shadow: 0 0 16px rgba(53, 214, 154, 0.12), inset 0 0 14px rgba(6, 18, 32, 0.85);
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* Concentric Distance Range Rings */
@@ -669,14 +669,38 @@ button[title*="Settings"] {
 /* Radar Signal Blips */
 .radar-target-blip {
   position: absolute;
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #35D69A;
   box-shadow: 0 0 6px #35D69A;
-  z-index: 4;
-  pointer-events: none;
+  z-index: 20;
+  pointer-events: auto;
+  cursor: crosshair;
   animation: radarBlipGlow 2.6s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+/* 24px invisible hover hit-box padding for easy mouse interaction */
+.radar-target-blip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.radar-target-blip:hover {
+  transform: scale(2) !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 0 8px #FFFFFF, 0 0 16px #35D69A, 0 0 24px rgba(53, 214, 154, 0.85) !important;
+  z-index: 50 !important;
+  animation-play-state: paused;
 }
 
 .radar-target-blip.blip-1 { top: 26%; left: 36%; animation-delay: 0.2s; }
@@ -686,6 +710,160 @@ button[title*="Settings"] {
 .radar-target-blip.blip-5 { top: 18%; left: 54%; animation-delay: 2.15s; }
 .radar-target-blip.blip-6 { top: 48%; left: 22%; animation-delay: 0.55s; }
 .radar-target-blip.blip-7 { top: 66%; left: 54%; animation-delay: 1.1s; }
+
+/* Radar Target Blip Hover Tooltip */
+.radar-blip-tooltip {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(4, 10, 24, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(53, 214, 154, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.9), 0 0 14px rgba(53, 214, 154, 0.22);
+  border-radius: 7px;
+  padding: 6px 9px;
+  min-width: 145px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s;
+  z-index: 100;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* Tooltip triangular indicator pin */
+.radar-blip-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 4px;
+  border-style: solid;
+  border-color: rgba(53, 214, 154, 0.45) transparent transparent transparent;
+}
+
+/* Top blips flip tooltip downward to avoid card header */
+.radar-target-blip.tooltip-below .radar-blip-tooltip {
+  bottom: auto;
+  top: calc(100% + 9px);
+  transform: translateX(-50%) translateY(-4px);
+}
+.radar-target-blip.tooltip-below .radar-blip-tooltip::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent rgba(53, 214, 154, 0.45) transparent;
+}
+
+/* Right-side blips offset tooltip toward the left */
+.radar-target-blip.tooltip-left .radar-blip-tooltip {
+  left: auto;
+  right: -8px;
+  transform: translateY(4px);
+}
+.radar-target-blip.tooltip-left .radar-blip-tooltip::after {
+  left: auto;
+  right: 14px;
+  transform: none;
+}
+.radar-target-blip.tooltip-left.tooltip-below .radar-blip-tooltip {
+  top: calc(100% + 9px);
+  bottom: auto;
+  transform: translateY(-4px);
+}
+.radar-target-blip.tooltip-left.tooltip-below .radar-blip-tooltip::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent rgba(53, 214, 154, 0.45) transparent;
+}
+.radar-target-blip.tooltip-left:hover .radar-blip-tooltip {
+  transform: translateY(0);
+}
+.radar-target-blip.tooltip-left.tooltip-below:hover .radar-blip-tooltip {
+  transform: translateY(0);
+}
+
+/* Left-side blips offset tooltip toward the right */
+.radar-target-blip.tooltip-right .radar-blip-tooltip {
+  left: -8px;
+  transform: translateY(4px);
+}
+.radar-target-blip.tooltip-right .radar-blip-tooltip::after {
+  left: 14px;
+  transform: none;
+}
+
+/* Tooltip appearance on blip hover */
+.radar-target-blip:hover .radar-blip-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+.radar-target-blip:hover:not(.tooltip-left):not(.tooltip-right):not(.tooltip-below) .radar-blip-tooltip {
+  transform: translateX(-50%) translateY(0);
+}
+.radar-target-blip.tooltip-below:hover:not(.tooltip-left):not(.tooltip-right) .radar-blip-tooltip {
+  transform: translateX(-50%) translateY(0);
+}
+.radar-target-blip.tooltip-left:hover .radar-blip-tooltip {
+  transform: translateY(0);
+}
+.radar-target-blip.tooltip-right:hover .radar-blip-tooltip {
+  transform: translateY(0);
+}
+
+.radar-tooltip-title {
+  font-size: 9px;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 0.8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: 'Space Grotesk', sans-serif;
+  text-transform: uppercase;
+}
+
+.radar-tooltip-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #35D69A;
+  box-shadow: 0 0 6px #35D69A;
+  display: inline-block;
+}
+
+.radar-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 8.5px;
+  line-height: 1.45;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.radar-tooltip-label {
+  color: rgba(255, 255, 255, 0.45);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 7.5px;
+}
+
+.radar-tooltip-val-class {
+  color: #20DDF5;
+  font-weight: 600;
+}
+
+.radar-tooltip-val-dist {
+  color: #35D69A;
+  font-weight: 700;
+}
 
 @keyframes radarBlipGlow {
   0%, 100% {
