@@ -38,8 +38,15 @@ const connectedClients = new Set<WebSocket>();
 
 export function setWebSocketServer(wss: WebSocketServer) {
   activeWss = wss;
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     connectedClients.add(ws);
+    const remoteAddress = req?.socket?.remoteAddress || 'unknown';
+    const clientUrl = req?.url || '/ws';
+    const userAgent = req?.headers?.['user-agent'] || 'unknown';
+    const clientOrigin = req?.headers?.origin || 'unknown';
+    console.log(
+      `[WS-SERVER] Client CONNECTED | Total active: ${connectedClients.size} | URL: ${clientUrl} | Origin: ${clientOrigin} | IP: ${remoteAddress} | UA: ${userAgent}`
+    );
 
     // Send initial welcome & connection status
     ws.send(JSON.stringify({ type: 'CONNECTED', timestamp: Date.now() }));
@@ -51,17 +58,21 @@ export function setWebSocketServer(wss: WebSocketServer) {
         if (msg.type === 'ZONE_DRAG' || msg.type === 'LIVE_CURSOR') {
           broadcastToOthers(ws, msg);
         }
-      } catch (e) {
-        console.error('Invalid WS message:', e);
+      } catch (e: any) {
+        console.error('[WS-SERVER] Invalid message received from client:', e?.message || e);
       }
     });
 
-    ws.on('close', () => {
+    ws.on('close', (code, reason) => {
       connectedClients.delete(ws);
+      const reasonStr = reason ? reason.toString() : 'no reason provided';
+      console.log(
+        `[WS-SERVER] Client DISCONNECTED | Code: ${code} | Reason: "${reasonStr}" | Remaining active: ${connectedClients.size}`
+      );
     });
 
-    ws.on('error', (err) => {
-      console.warn('WS Client error:', err);
+    ws.on('error', (err: any) => {
+      console.warn(`[WS-SERVER] Client socket ERROR:`, err?.message || err, err?.stack);
       connectedClients.delete(ws);
     });
   });

@@ -20,9 +20,19 @@ function fullstackPlugin(): Plugin {
 
         server.httpServer.on('upgrade', (req, socket, head) => {
           if (req.url === '/ws') {
-            wss.handleUpgrade(req, socket, head, (ws) => {
-              wss.emit('connection', ws, req);
-            });
+            try {
+              wss.handleUpgrade(req, socket, head, (ws) => {
+                wss.emit('connection', ws, req);
+              });
+            } catch (err: any) {
+              console.error(
+                `[WS-UPGRADE-ERROR] Failed handling WebSocket upgrade on ${req.url}:`,
+                err?.message || err,
+                '\nStack:', err?.stack,
+                '\nHeaders:', JSON.stringify(req.headers)
+              );
+              socket.destroy(err);
+            }
           }
         });
       }
