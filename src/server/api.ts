@@ -37,6 +37,14 @@ let activeWss: WebSocketServer | null = null;
 const connectedClients = new Set<WebSocket>();
 
 export function setWebSocketServer(wss: WebSocketServer) {
+  if (activeWss && activeWss !== wss) {
+    for (const client of connectedClients) {
+      try {
+        client.close(1000, 'Server reconfigured');
+      } catch {}
+    }
+    connectedClients.clear();
+  }
   activeWss = wss;
   wss.on('connection', (ws, req) => {
     connectedClients.add(ws);
@@ -66,8 +74,14 @@ export function setWebSocketServer(wss: WebSocketServer) {
     ws.on('close', (code, reason) => {
       connectedClients.delete(ws);
       const reasonStr = reason ? reason.toString() : 'no reason provided';
+      const desc =
+        code === 1001
+          ? ' (Page reload / navigating away - normal lifecycle)'
+          : code === 1000
+            ? ' (Normal closure)'
+            : '';
       console.log(
-        `[WS-SERVER] Client DISCONNECTED | Code: ${code} | Reason: "${reasonStr}" | Remaining active: ${connectedClients.size}`
+        `[WS-SERVER] Client DISCONNECTED | Code: ${code}${desc} | Reason: "${reasonStr}" | Remaining active: ${connectedClients.size}`
       );
     });
 

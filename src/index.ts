@@ -163,7 +163,7 @@ function initApp() {
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
 
-  // Initialize XR Blocks capability with graceful simulator fallback
+  // Graceful WebXR / AR Feature Detection & Simulator Fallback
   try {
     const options = new xb.Options();
     options.setAppTitle('Orbital Habitat Designer');
@@ -171,9 +171,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (options.simulator && options.simulator.instructions) {
       options.simulator.instructions.enabled = false;
     }
-    // Graceful fallback for non-XR devices: provide desktop simulated environment
+
+    // Always provide full desktop simulated environment for non-XR devices
     options.xrButton.showEnterSimulatorButton = true;
     options.simulator.defaultMode = xb.SimulatorMode.CONTROLLER;
+
+    if (typeof navigator !== 'undefined' && 'xr' in navigator && navigator.xr) {
+      navigator.xr
+        .isSessionSupported('immersive-ar')
+        .then((supported) => {
+          if (supported) {
+            console.log('🌌 WebXR: Immersive AR hardware detected and supported.');
+          } else {
+            console.log('🌌 WebXR: Immersive AR not supported on this display; desktop 3D orbital simulator active.');
+          }
+        })
+        .catch(() => {
+          console.log('🌌 WebXR: Desktop 3D orbital simulator active.');
+        });
+    } else {
+      console.log('🌌 WebXR: AR hardware not available; desktop 3D orbital simulator active.');
+    }
+
     xb.add(new OrbitalStationXRScript());
     xb.init(options).catch((err) => {
       console.warn('WebXR session capability note:', err);

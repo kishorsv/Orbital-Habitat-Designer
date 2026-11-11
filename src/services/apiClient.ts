@@ -212,15 +212,52 @@ class RealtimeSyncManager {
   private listeners = new Set<RealtimeCallback>();
   private reconnectAttempts = 0;
   private isConnected = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private isUnloading = false;
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeunload', () => {
+        this.isUnloading = true;
+        this.cleanupSocket(1001, 'Window navigation/reload');
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !this.isConnected && !this.isUnloading) {
+          this.connect();
+        }
+      });
+    }
     this.connect();
   }
 
+  private cleanupSocket(code = 1000, reason = 'Normal closure') {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.socket) {
+      this.socket.onopen = null;
+      this.socket.onmessage = null;
+      this.socket.onerror = null;
+      this.socket.onclose = null;
+      if (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING) {
+        try {
+          this.socket.close(code, reason);
+        } catch {
+          // ignore closed socket
+        }
+      }
+      this.socket = null;
+    }
+  }
+
   public connect() {
+    if (this.isUnloading) return;
     if (this.socket && (this.socket.readyState === WebSocket.CONNECTING || this.socket.readyState === WebSocket.OPEN)) {
       return;
     }
+
+    this.cleanupSocket();
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -245,23 +282,37 @@ class RealtimeSyncManager {
         }
       };
 
-      this.socket.onclose = () => {
+      this.socket.onclose = (event: CloseEvent) => {
         this.isConnected = false;
+        // Code 1001 means "Going Away" (e.g. page navigating away, window unloading, or dev server reloading)
+        // Code 1000 means "Normal Closure"
+        // Neither of these is a fatal application error.
+        if (this.isUnloading || event.code === 1000) {
+          return;
+        }
         this.scheduleReconnect();
       };
 
       this.socket.onerror = () => {
         this.isConnected = false;
+        // onclose handles scheduleReconnect
       };
-    } catch (e) {
+    } catch {
       this.scheduleReconnect();
     }
   }
 
   private scheduleReconnect() {
+    if (this.isUnloading) return;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+    }
     this.reconnectAttempts++;
     const delay = Math.min(10000, 1000 * Math.pow(1.5, this.reconnectAttempts));
-    setTimeout(() => this.connect(), delay);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, delay);
   }
 
   public subscribe(cb: RealtimeCallback): () => void {
