@@ -1,6 +1,7 @@
 import { Habitat3DViewer } from '../scene/habitat3d.ts';
 import { appState } from '../state.ts';
 import { StructuralIntegrityGauge } from './StructuralIntegrityGauge.ts';
+import { applyWebXRFallbackUI, checkWebXRAvailability } from '../utils/webxrFallback.ts';
 
 export function renderSimulator3DView(container: HTMLElement) {
   const state = appState.getState();
@@ -49,10 +50,15 @@ export function renderSimulator3DView(container: HTMLElement) {
           Stress Heatmap: OFF
         </button>
 
-        <!-- WebXR / Hardware Status Badge with Graceful Fallback -->
-        <div id="sim-webxr-badge" style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.06); padding: 4px 10px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.12);">
+        <!-- AR Initiation Button (shown only when WebXR immersive-ar is supported) -->
+        <button id="sim-btn-enter-ar" data-ar-initiate="true" class="btn-aerospace ar-hidden" style="display: none; padding: 4px 12px; font-size: 11px;">
+          Enter AR
+        </button>
+
+        <!-- Non-intrusive Simulation Mode / WebXR Status Badge -->
+        <div id="sim-webxr-badge" role="status" title="Interactive desktop 3D simulation active" style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: rgba(255,255,255,0.82); background: rgba(15,23,42,0.72); padding: 4px 10px; border-radius: 9999px; border: 1px solid rgba(53,214,154,0.28);">
           <span style="width: 6px; height: 6px; border-radius: 50%; background: #35D69A; box-shadow: 0 0 6px #35D69A;"></span>
-          <span id="sim-webxr-status">WebXR: Desktop 3D Simulator Active</span>
+          <span id="sim-webxr-status">Simulation Mode</span>
         </div>
 
         <button id="sim-btn-back-2d" class="btn-secondary" style="padding: 4px 12px; font-size: 11px;">
@@ -112,17 +118,42 @@ export function renderSimulator3DView(container: HTMLElement) {
     viewer.selectZone(selectedZoneId);
   }
 
-  // Gracefully detect WebXR immersive AR capability on the active client device
-  if (typeof navigator !== 'undefined' && 'xr' in navigator && (navigator as any).xr?.isSessionSupported) {
-    (navigator as any).xr.isSessionSupported('immersive-ar').then((supported: boolean) => {
-      const statusText = container.querySelector('#sim-webxr-status');
-      if (statusText) {
-        statusText.textContent = supported
-          ? 'WebXR: Immersive AR Ready'
-          : 'WebXR: Desktop 3D Simulator Active';
+  // Gracefully detect WebXR immersive AR capability via shared fallback handler
+  checkWebXRAvailability().then((capability) => {
+    const arBtn = container.querySelector('#sim-btn-enter-ar') as HTMLButtonElement | null;
+    const badgeEl = container.querySelector('#sim-webxr-badge') as HTMLElement | null;
+    const statusText = container.querySelector('#sim-webxr-status');
+
+    if (capability.supported) {
+      if (arBtn) {
+        arBtn.classList.remove('ar-hidden');
+        arBtn.style.display = 'inline-flex';
+        arBtn.onclick = () => {
+          const nativeXrBtn = document.querySelector<HTMLButtonElement>('#XRButtonWrapper .XRButton');
+          nativeXrBtn?.click();
+        };
       }
-    }).catch(() => {});
-  }
+      if (statusText) {
+        statusText.textContent = 'WebXR AR Ready';
+      }
+      if (badgeEl) {
+        badgeEl.title = capability.reason;
+      }
+    } else {
+      if (arBtn) {
+        arBtn.classList.add('ar-hidden');
+        arBtn.style.display = 'none';
+      }
+      if (statusText) {
+        statusText.textContent = 'Simulation Mode';
+      }
+      if (badgeEl) {
+        badgeEl.title = `${capability.reason} Running interactive 3D desktop simulation.`;
+      }
+    }
+
+    applyWebXRFallbackUI(capability);
+  });
 
   // Real-Time Circular SVG Structural Integrity Gauge Component
   const stressHeatmapBtn = container.querySelector('#sim-btn-stress-heatmap') as HTMLElement;

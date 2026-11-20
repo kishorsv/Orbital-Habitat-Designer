@@ -347,8 +347,75 @@ xb-settings-button,
 [class*="webxr"],
 [id*="webxr"],
 button[aria-label*="Settings"],
-button[title*="Settings"] {
+button[title*="Settings"],
+#XRButtonWrapper.ar-hidden,
+.XRButton.ar-hidden,
+.ar-hidden {
   display: none !important;
+}
+
+/* Non-intrusive Simulation Mode Fallback Badge (when WebXR AR is unavailable) */
+.simulation-mode-badge {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(9, 20, 38, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(53, 214, 154, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 12px rgba(53, 214, 154, 0.08);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  color: rgba(245, 248, 255, 0.85);
+  user-select: none;
+  cursor: default;
+  transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  opacity: 0.86;
+}
+
+.simulation-mode-badge:hover {
+  opacity: 1;
+  border-color: rgba(53, 214, 154, 0.52);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(53, 214, 154, 0.18);
+}
+
+.simulation-mode-badge .sim-mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #35D69A;
+  box-shadow: 0 0 7px rgba(53, 214, 154, 0.85);
+  flex-shrink: 0;
+}
+
+.simulation-mode-badge .sim-mode-label {
+  font-weight: 600;
+  color: #35D69A;
+  text-transform: uppercase;
+}
+
+.simulation-mode-badge .sim-mode-divider {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.simulation-mode-badge .sim-mode-sub {
+  color: rgba(245, 248, 255, 0.65);
+}
+
+@media (max-width: 768px) {
+  .simulation-mode-badge {
+    right: 10px;
+    bottom: 10px;
+    padding: 4px 9px;
+    font-size: 9px;
+  }
 }
 
 /* Nova Command Interface Styles */
